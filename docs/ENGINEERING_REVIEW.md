@@ -18,6 +18,8 @@ Use in-process Python callbacks only for trusted code. To work with an external 
 
 ## What you can verify
 
+The [fresh confirmation](../confirmation/README.md) includes seeds and shot-level outputs for all 18 main settings. Run `python confirmation/check.py` with NumPy and SciPy to recompute the public GF headline. The private checkpoints discussed below belong to the separate archived study.
+
 | Question | How to check |
 |---|---|
 | Does the installation work? | Follow the [installation guide](INSTALL.md), then run `qec-audit demo`. The three-bit example enumerates all eight fault patterns and has exact LER 1.8176%. |

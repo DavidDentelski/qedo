@@ -1,0 +1,18 @@
+{
+  "fingerprint": "64b99e7f941c7d889a877ff89e4b197caaf5ec493d4bf8113414adac304c2065",
+  "mode": "run",
+  "public": {
+    "numpy": "2.3.5",
+    "stim": "1.16.0",
+    "scipy": "1.17.0",
+    "version": "1.0.0",
+    "commit": "d4d8247950ac851d0dce6bf5e6fb6a2a89948f81",
+    "native_sha256": "4b3af6ea15985082ce3b23d4fa182bd9e6a963b66d2c1ea6abfe6119a502e1b7",
+    "default_signature": "(circuit: 'stim.Circuit', is_target_det: 'np.ndarray | None' = None, *, m_screen: 'float | None' = 1.5, cond_mode: 'CondMode' = 'E2W', K: 'int' = 8192, deltas: 'tuple[float, ...]' = (13.0, 22.0), beta: 'float' = 0.75, block_size: 'Literal[1, 4]' = 4) -> 'FrontierDecoder'",
+    "gf256": "from_dem, all detectors, m_screen=None, K=256, deltas=(10.0,15.0)",
+    "return_risk": true,
+    "order": "little",
+    "fallback": 0
+  },
+  "python": "3.12.13"
+}

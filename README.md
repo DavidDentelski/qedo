@@ -66,6 +66,12 @@ The commands `--decoder gf` and `--decoder gf256` run [Guided Frontier v1.0.0](h
 
 The default one-sided confidence is 95% for one fixed evaluation. Select the decoder, circuit, width, shot count and confidence allocation in advance. Use fresh data for confirmation after tuning. Zero failures leave the relative improvement unresolved. The current implementation supports compatible Stim detector error models with 1–12 logical observables. A direct audit needs simulated fault histories. Hardware syndromes alone are insufficient.
 
+## Fresh confirmation with public shot-level outputs
+
+On **6,130,000 new trials** across the same 18 nominal-distance-5 settings, the paired upper bound fell below 5% for **GF256 in 18/18** and **GF-default in 12/18**. Separate binomial bounds passed in **0/18** for each. The surface circuits have distance 5 and the XYZ color circuits have distance 3.
+
+Run `python confirmation/check.py` with NumPy and SciPy to check the headline from individual shots. The [fresh results](confirmation/RESULTS.md), [seeds and protocol](confirmation/README.md) and [raw outputs](confirmation/raw/) are public. The 108 fresh comparisons use their own confidence allocation. Repeating the calculation with the archived allocation gives the same pass counts.
+
 ## Results on archived trials
 
 The 18 main settings all used **nominal code distance 5**. The nine surface-code settings had circuit distance 5. The nine XYZ color-code settings had **circuit distance 3**. The [glossary](docs/GLOSSARY.md#codes-and-noise) explains the distinction.
@@ -79,13 +85,13 @@ How often did the upper bound on possible relative LER reduction fall below 5%? 
 
 Pairing uses the fact that every marked shot counted for a decoder is also one of its failures. The separate method bounds the failure rate from above and the mark rate from below, discarding information about that overlap.
 
-**At nominal distances 7 and 9 and on BB72**, neither configuration met the 5% target. Of those 16 comparisons, 15 were unresolved, including both configurations on both BB72 settings. On Superdense d7, switching from GF-default to GF256 gave a **13.18% lower confidence bound** on relative LER reduction.
+**At nominal distances 7 and 9 and on BB72**, 15 of 16 comparisons were unresolved, including both configurations on both BB72 settings. On Superdense d7, the simultaneous confidence bound indicates that GF256 cut GF-default's logical error rate by **at least 13.18%**.
 
 ![Paired and separate upper bounds for public GF on the same trials](results/main-bounds.png)
 
 The [29-setting reanalysis](results/README.md) covers 6,438,000 archived draws. The study split its 5% error budget across two endpoints for each of 160 comparisons.
 
-**What you can check.** After installation, run `python results/reproduce.py --check` to verify all 160 rows from published aggregate counts. The [shot-level replay](docs/REANALYSIS.md) requires private checkpoints. Independent confirmation would require fresh trials with a plan fixed in advance.
+**What you can check.** After installation, run `python results/reproduce.py --check` to verify all 160 rows from published aggregate counts. The [archived replay](docs/REANALYSIS.md) requires private checkpoints. The [fresh confirmation](confirmation/README.md) covers the 18 main settings independently.
 
 ## Author and citation
 

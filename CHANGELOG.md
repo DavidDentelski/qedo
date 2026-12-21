@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Published independent confirmation on the 18 main settings with fresh seeds, shot-level outputs, 108 comparisons and verification scripts.
+- Clarified circuit distances, limits of the archived study and the separation between public prediction and evaluation. Added a glossary, a worked proof example and a public engineering review.
+
 ## 0.3.0b1
 
 - Added one-command installation, an archive-free exact demonstration and tutorials for public GF, callbacks and reusable panels.
