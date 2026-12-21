@@ -1,0 +1,49 @@
+{
+  "d": 4,
+  "shots": 50000,
+  "syndromes": 2491,
+  "uiuf_sanity": 49,
+  "p": 0.05,
+  "setup_s": 0.16427422299966565,
+  "decode_s": 0.44087537300038093,
+  "audit_s": 0.8330314429995269,
+  "workers": 8,
+  "versions": {
+    "python": "3.12.16",
+    "scipy": "1.17.0",
+    "numpy": "2.3.5",
+    "stim": "1.16.0",
+    "study": "201821dc48bf5cd900fbcf8385b8d949c07e1c49b390cb2d71276be44e48d0e0"
+  },
+  "UIUF": {
+    "fail": 2210,
+    "marked": 1986,
+    "unmarked": 224,
+    "ler": 0.0442,
+    "ler_pointwise95": [
+      0.04241490934034131,
+      0.046038245669905505
+    ],
+    "headroom": [
+      0.0215541844376399,
+      0.11844171630010593
+    ],
+    "only_this_decoder_failed": 809
+  },
+  "GF": {
+    "fail": 2019,
+    "marked": 2019,
+    "unmarked": 0,
+    "ler": 0.04038,
+    "ler_pointwise95": [
+      0.03867130487237018,
+      0.0421423128175343
+    ],
+    "headroom": [
+      0.0,
+      0.002510549978924498
+    ],
+    "only_this_decoder_failed": 618
+  },
+  "both_failed": 1401
+}

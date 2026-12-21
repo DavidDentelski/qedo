@@ -1,0 +1,48 @@
+{
+  "blind_hash": "ae63941793d99d92555e554030600914f0eebd3cd835d20495309bf5f0b4f05c",
+  "config": "4af82be6ac9cb1ffff5872f2dcaff8f4a8b4dfde0868960130fa5bba3f92f3d6",
+  "optimal_ler": 0.010482890599324616,
+  "exact_syndromes": 184633,
+  "exact_mass": 0.8988194713433351,
+  "tail_probability": 0.10367880095884717,
+  "tail_draws": 250000,
+  "tail_overlap": 5816,
+  "distinct_total": 429271,
+  "UIUF": {
+    "ler": 0.017644628082645733,
+    "ler_interval": [
+      0.017492862691015156,
+      0.01779639347427631
+    ],
+    "headroom": 0.4058876984981622,
+    "headroom_interval": [
+      0.4007332713639299,
+      0.4109542130276537
+    ],
+    "core_excess": 0.0004466790044886902,
+    "tail_excess": 0.006715058478832427,
+    "excess_se": 4.60941874663515e-05,
+    "inside": true,
+    "exact_posteriors_suboptimal_blind_count": 623,
+    "suboptimal_tail_uncovered": 29218
+  },
+  "GF": {
+    "ler": 0.01048293318051965,
+    "ler_interval": [
+      0.010482890599324616,
+      0.010487859423759793
+    ],
+    "headroom": 4.061954254612966e-06,
+    "headroom_interval": [
+      0.0,
+      0.00047376916817942684
+    ],
+    "core_excess": 0.0,
+    "tail_excess": 4.258119503343522e-08,
+    "excess_se": 4.750903923816805e-09,
+    "inside": true,
+    "exact_posteriors_suboptimal_blind_count": 21,
+    "suboptimal_tail_uncovered": 1349
+  },
+  "seconds": 52.09634354899936
+}

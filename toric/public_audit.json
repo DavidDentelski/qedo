@@ -1,0 +1,91 @@
+{
+  "qec_audit": "0.3.0b1",
+  "width": 8192,
+  "alpha_per_endpoint": 0.00625,
+  "rows": [
+    {
+      "d": 4,
+      "decoder": "UIUF",
+      "failures": 2210,
+      "original_marked": 1986,
+      "public_marked": 1986,
+      "public_primary_marked": 1984,
+      "regional_attempts": 2,
+      "marked_only_original": 0,
+      "marked_only_public": 0,
+      "original_bracket": [
+        0.0215541844376399,
+        0.11844171630010593
+      ],
+      "public_bracket": [
+        0.0215541844376399,
+        0.11844171630010593
+      ],
+      "cpu_s_fast": 1.5274307419999995,
+      "cpu_s_reference": 2.0866227230000005
+    },
+    {
+      "d": 4,
+      "decoder": "GF",
+      "failures": 2019,
+      "original_marked": 2019,
+      "public_marked": 2019,
+      "public_primary_marked": 2017,
+      "regional_attempts": 2,
+      "marked_only_original": 0,
+      "marked_only_public": 0,
+      "original_bracket": [
+        0.0,
+        0.002510549978924498
+      ],
+      "public_bracket": [
+        0.0,
+        0.002510549978924498
+      ],
+      "cpu_s_fast": 1.2336313330000004,
+      "cpu_s_reference": 1.7497270539999998
+    },
+    {
+      "d": 6,
+      "decoder": "UIUF",
+      "failures": 905,
+      "original_marked": 539,
+      "public_marked": 539,
+      "public_primary_marked": 539,
+      "regional_attempts": 0,
+      "marked_only_original": 0,
+      "marked_only_public": 0,
+      "original_bracket": [
+        0.3152367770210652,
+        0.4461196721750166
+      ],
+      "public_bracket": [
+        0.3152367770210652,
+        0.4461196721750166
+      ],
+      "cpu_s_fast": 1.839525562,
+      "cpu_s_reference": 2.7108178110000005
+    },
+    {
+      "d": 6,
+      "decoder": "GF",
+      "failures": 540,
+      "original_marked": 540,
+      "public_marked": 540,
+      "public_primary_marked": 540,
+      "regional_attempts": 0,
+      "marked_only_original": 0,
+      "marked_only_public": 0,
+      "original_bracket": [
+        0.0,
+        0.009354442447368527
+      ],
+      "public_bracket": [
+        0.0,
+        0.009354442447368527
+      ],
+      "cpu_s_fast": 1.0485130960000002,
+      "cpu_s_reference": 1.5565162310000002
+    }
+  ]
+}

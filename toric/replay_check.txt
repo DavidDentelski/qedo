@@ -1,0 +1,11 @@
+Arrays match d4 all.npz
+Arrays match d4 draws.npz
+Results match d4 bounds.json
+Results match d4 exact.json
+Results match d4 oracle.json
+Arrays match d6 draws.npz
+Arrays match d6 independent.npz
+Results match d6 bounds.json
+Results match d6 check.json
+Results match d6 oracle.json
+Both distances reproduced.

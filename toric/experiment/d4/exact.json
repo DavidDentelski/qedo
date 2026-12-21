@@ -1,0 +1,26 @@
+{
+  "blind_hash": "1f214b53f82608ee4f690acb60eeab7437947d4b810fc080fb930a067ceb9f8c",
+  "denominator": 28211099074560000000000000000,
+  "optimal_numerator": 1167778921819549096703164416,
+  "optimal_ler": 0.041394307918780106,
+  "syndromes": 16384,
+  "classes": 16,
+  "UIUF": {
+    "failure_numerator": 1297294360172225949578821632,
+    "ler": 0.04598524703853494,
+    "headroom": 0.09983504309344463,
+    "strictly_suboptimal_syndromes": 8227,
+    "mass_strictly_suboptimal": 0.014492952133199198,
+    "inside": true
+  },
+  "GF": {
+    "failure_numerator": 1167779119068209285638914048,
+    "ler": 0.04139431491066155,
+    "headroom": 1.689092200469587e-07,
+    "strictly_suboptimal_syndromes": 42,
+    "mass_strictly_suboptimal": 0.0001999901742159341,
+    "inside": true
+  },
+  "gate_passed": true,
+  "seconds": 6.181010471000263
+}

@@ -1,0 +1,12 @@
+{
+  "blind_hash": "1f214b53f82608ee4f690acb60eeab7437947d4b810fc080fb930a067ceb9f8c",
+  "oracle_hash": "6ce1da5075fbb16c3c01590972205731f885cbfdc50e36bfa750e4cb0fe13835",
+  "split_hash": "4ba1fb81c8c476549a15bec98b3a580c44eded8944a08ab8aa0f018a4d32a6ba",
+  "syndromes": 16384,
+  "representatives_used": 873,
+  "integer_dot_products": 1609,
+  "success": 27043320152740450903296835584,
+  "denominator": 28211099074560000000000000000,
+  "optimal_numerator": 1167778921819549096703164416,
+  "optimal_ler": 0.041394307918780106
+}

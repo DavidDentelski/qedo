@@ -1,0 +1,9 @@
+{
+ "scope": "After the d6 audit, separate from the blind data. No alteration of decoders or bounds.",
+ "protocol": "Exact optimal population error via integer class masses and lattice isometries. For each deterministic decoder integrate its excess over optimal exactly on all syndromes reachable by up to three nonidentity Pauli errors, including all higher weights with those syndromes. Estimate the remaining excess independently with 250000 draws conditional on physical weight >=4, treating already integrated syndromes as zero. Use exact conditional class masses for all draws.",
+ "tail_seed": 816430529,
+ "tail_draws": 250000,
+ "endpoints": 4,
+ "alpha": 0.05,
+ "interval": "Two directions and two decoders, union bound over four empirical Bernstein limits on [0,1], converted monotonically to relative headroom. This check is separate from the original blind brackets."
+}

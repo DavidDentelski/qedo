@@ -2,3 +2,4 @@
 *.png binary
 confirmation/raw/*.npz binary
 history/ export-ignore
+toric/experiment/** -text

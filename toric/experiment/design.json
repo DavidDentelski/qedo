@@ -1,0 +1,13 @@
+{
+ "protocol": "Rotated toric blind check 2026-12-21, v1",
+ "distance_order": [4,6],
+ "n": 50000, "p": 0.05, "seed": 214732973, "seed_derivation":"numpy SeedSequence [seed,d,stream]. 0=effective faults, 1=shared independent mark uniforms.",
+ "loss": "One or more wrong logical Pauli components across both encoded qubits. Perfect syndrome, iid physical I,X,Y,Z at (57,1,1,1)/60.",
+ "UIUF":"Lin and Lai arXiv:2506.14745 Alg 2, no weighted growth. No prior erasures. Half-edge increments synchronous from all odd components. Intersect fully grown edges. New erasures first, then forest by completion time, then ascending row-major edge number.",
+ "GF":"Generic joint refined GF in QEC-Audit study, 256/1024/4096, no decoder tuning, repeated syndromes share fixed predictions.",
+ "audit":"Direct passive 8192 plus local groups on each decoder's own failures. Upper endpoint by unmarked/failures. Lower endpoint by paired gain from switching to the other decoder truncated at 0.",
+ "family_alpha":0.05, "endpoints":8, "target":0.05,
+ "inference":"One-sided alpha 0.00625 each for two endpoints per decoder times two decoders times two distances. Each paired lower limit splits this tail equally. LER intervals descriptive pointwise 95%.",
+ "gate":"Freeze both d4 headroom brackets before full exact evaluation. Continue if both contain exact headroom and structural checks pass, even if inconclusive at 5%. At d6 freeze both before any exact comparison. No selective extensions.",
+ "verification":"d4 exact joint distribution and exact deterministic decoder risks. d6 seek exact comparison where feasible, keep any sampling uncertainty separate."
+}

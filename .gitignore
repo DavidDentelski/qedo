@@ -11,6 +11,9 @@ __pycache__/
 *.npy
 # Published shot-level outputs of the fresh confirmation
 !confirmation/raw/*.npz
+# Locked draws and exact results of the toric check
+!toric/experiment/d4/*.npz
+!toric/experiment/d6/*.npz
 *.whl
 *.zip
 *.tar.gz

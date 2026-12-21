@@ -72,6 +72,10 @@ On **6,130,000 new trials** across the same 18 nominal-distance-5 settings, the 
 
 Run `python confirmation/check.py` with NumPy and SciPy to check the headline from individual shots. The [fresh results](confirmation/RESULTS.md), [seeds and protocol](confirmation/README.md) and [raw outputs](confirmation/raw/) are public. The 108 fresh comparisons use their own confidence allocation. Repeating the calculation with the archived allocation gives the same pass counts.
 
+## Check against the exact optimum
+
+On the rotated toric code at d = 4 and 6 with perfect syndromes, the exact optimal error rate can be computed. A [blind study](toric/README.md) froze the bounds for two decoders before that computation. All four brackets contained the true headroom. For a union-find decoder (UIUF) the true headroom was 9.98% at d = 4 and about 40.6% at d = 6, and the upper bounds were 11.8% and 44.6%. The public package reproduces every mark of that study. Run `python toric/inspect_results.py` with NumPy and SciPy to check it.
+
 ## Results on archived trials
 
 The 18 main settings all used **nominal code distance 5**. The nine surface-code settings had circuit distance 5. The nine XYZ color-code settings had **circuit distance 3**. The [glossary](docs/GLOSSARY.md#codes-and-noise) explains the distinction.
