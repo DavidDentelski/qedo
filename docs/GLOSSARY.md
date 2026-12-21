@@ -21,7 +21,11 @@
 - **Detector error model (DEM)** lists possible fault mechanisms, their probabilities and the detector and logical bits they flip. A **fault path** records which effective faults occurred in one simulated shot.
 - **Audit width** limits how many search states the evaluator retains. The main audit uses a width of 8,192 for both GF configurations. Changing prediction width and changing audit width affect different computations.
 - **Belief propagation (BP)** passes messages between fault and detector variables to estimate likely faults. In the audit these estimates guide which paths to keep. **BP+OSD** also uses ordered statistics decoding to find a correction.
-- **MWPM** stands for minimum-weight perfect matching, a decoder used on the surface-code settings.
+- **MWPM** stands for minimum-weight perfect matching. The surface-code results also include **Correlated MWPM**, labeled `Correlated` in the archived CSV, which accounts for correlations between detection events.
+- **Tesseract** searches for a likely combination of faults that explains the observed syndrome. See the [Tesseract paper](https://arxiv.org/abs/2503.10988).
+- **Chromobius** decodes color codes by mapping their detection events to a matching problem. The [secondary study](../study/plans/breadth.csv) uses it on the Superdense circuits. See the [Chromobius paper](https://arxiv.org/abs/2312.08813).
+- **LSD** stands for [localized statistics decoding](https://arxiv.org/abs/2406.18655). It uses BP estimates to grow and solve local clusters of faults. `LSD0` and `OSD0` denote the order-zero versions of LSD and ordered statistics decoding, respectively.
+- **Relay** refers to [Relay-BP](https://arxiv.org/abs/2506.01779), which passes information between successive runs of belief propagation. `Relay5` and `Relay50` allow up to 5 and 50 relay sets, respectively. The study also uses different iteration and stopping limits for these configurations.
 
 ## Sharing evidence
 
@@ -35,7 +39,9 @@ For example, if GF-default fails a one-bit shot, it triggers an audit in the mai
 
 - **Nominal distance** describes the code. **Circuit distance** counts the fewest circuit faults that can change the logical answer without firing a detector. The [main settings](../study/plans/main.csv) use nominal distance 5. Circuit distance is 5 for the surface code and 3 for the XYZ color code.
 - **XYZ color code** refers to the color-code circuit that cycles through the X, Y and Z Pauli axes during repeated checks.
-- **BB72** is the 72-data-qubit bivariate bicycle code in the secondary study. Each shot tests a frame of 12 logical bits.
+- **Superdense** is a [color-code circuit](https://arxiv.org/abs/2312.08813) that uses pairs of entangled auxiliary qubits to measure X and Z checks. In `Superdense d7`, the 7 is the nominal code distance.
+- **HGP34 and HGP65** are [hypergraph product codes](https://arxiv.org/abs/0903.0566) constructed from classical parity checks. The numbers count data qubits. Both belong to the family of quantum low-density parity-check (qLDPC) codes.
+- **BB72** is the 72-data-qubit [bivariate bicycle code](https://arxiv.org/abs/2308.07915) in the secondary study. Each shot tests a frame of 12 logical bits.
 - **Uniform noise** uses the same nominal probability `p` for the modeled error channels. **Unequal noise** varies the probability by operation. For example, at `p = 0.3%` the [XYZ circuit](../study/circuits/c5_u_3_Z.stim) uses 0.15% after reset and 0.6% before measurement.
 - **Z-biased noise** favors phase flips. The [corresponding XYZ circuit](../study/circuits/c5_z_3_Z.stim) combines reduced depolarizing noise with additional Z errors.
 

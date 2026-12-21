@@ -2,6 +2,16 @@
 
 Use Linux x86-64 or Ubuntu on WSL2. Both installers require Python 3.12 with venv and a CPU with SSE4.2 and POPCNT. The prebuilt kit targets glibc 2.38 or later and a compatible C++ runtime. On Windows, open an Ubuntu terminal and use the native Linux filesystem for private records.
 
+## Which name should I use?
+
+All three names refer to the same project. The installer below sets up both the command and the Python library.
+
+| Where | Name | Example after installation |
+|---|---|---|
+| GitHub repository and terminal command | `qec-audit` | `qec-audit demo` |
+| Installed Python distribution | `qec-decoder-audit` | `python -m pip show qec-decoder-audit` |
+| Python import | `qec_audit` | `import qec_audit as qa` |
+
 ## From a checkout
 
 Install Git, Python 3.12 development headers and a C++17 compiler. On Ubuntu 24.04 you can install these prerequisites with
