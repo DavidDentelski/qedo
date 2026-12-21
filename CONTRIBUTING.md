@@ -1,5 +1,11 @@
 # Testing QEC Audit
 
+## Future confirmation runs
+
+Before drawing any confirmation trials, publish the exact plan or its SHA-256 digest in a public commit. Include the circuits, decoder versions, settings, shot counts, confidence allocation and seed commitments. Keep seeds private until predictions are frozen if the evaluation is blind. Publish the original plan bytes and seeds with the results so readers can verify the earlier commitment.
+
+## Local checks
+
 Start with [installation](docs/INSTALL.md), activate the environment, and run the following commands from the source root.
 
 ```bash

@@ -1,5 +1,7 @@
 # Independent confirmation with fresh seeds
 
+**Publication timing.** The plan and seeds first appeared publicly [in the same commit as the results](https://github.com/DavidDentelski/qec-audit/commit/fb8ddbc8d37d4f1ed4a81cbacc8a98f0c6c3a823), so the public record cannot establish that the seeds were fixed before this run.
+
 [Results](RESULTS.md) · [All 108 comparisons](intervals.csv) · [Plan and seeds](plan.json) · [Raw outputs](raw/) · [Checksums](SHA256SUMS)
 
 This run repeats the 18 main settings with 6,130,000 new simulated shots. It uses the same circuits and shot counts as the [archived study](../results/README.md). The random draws are independent. The two studies share code, models and analysis methods. These public trials are now available for exploration. Use fresh trials to confirm any decoder tuned on them.
@@ -56,6 +58,14 @@ print("GF256 unmarked failures", ((gf256 != truth) & (marked == 0)).sum())
 | 18–23 | Zero padding |
 
 ## Rerun the simulation
+
+After installing the extra decoder packages below, choose your own integer seed to check randomly selected batches. For example, this command re-decodes and re-audits two batches per setting (36 total) and verifies all input digests.
+
+```bash
+python confirmation/verify.py --sample 2 --sample-seed 73129 --workers 4
+```
+
+The verifier prints the zero-based batch IDs before starting. Within each setting it ranks batches by SHA-256 of the ASCII string `seed:setting:batch` and takes the requested number without replacement. The selection seed only chooses batches. The simulation seeds and published data stay fixed. Use `--spot` instead for the first batch of every setting.
 
 For decoder execution, install the extra packages listed in [plan.json](plan.json) in the activated audit environment. The Tesseract version is a development build. To check the first batch of every setting, add `--spot` to the input verification command. To repeat the entire study, choose a new local output folder with enough space. This is a substantial CPU job.
 

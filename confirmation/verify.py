@@ -37,8 +37,7 @@ from scipy.stats import beta
 
 def check_plan():
     main = {
-        r["key"]: r
-        for r in csv.DictReader((STUDY / "plans/main.csv").read_text().splitlines())
+        r["key"]: r for r in csv.DictReader((STUDY / "plans/main.csv").read_text().splitlines())
     }
     assert set(main) == set(CASES) and len(CASES) == 18
     assert len(set(r["seed"] for r in CASES.values())) == 18
@@ -52,9 +51,7 @@ def check_plan():
     ]
     assert plan["gf_commit"] == "d4d8247950ac851d0dce6bf5e6fb6a2a89948f81"
     for k, r in CASES.items():
-        assert r["shots"] == int(main[k]["shots"]) and r["batch"] == int(
-            main[k]["batch"]
-        )
+        assert r["shots"] == int(main[k]["shots"]) and r["batch"] == int(main[k]["batch"])
         assert r["bases"] == ("Z" if k.startswith("c") else "XZ")
         assert int(r["seed"], 16) > 2**32 and len(r["seed"]) == 32
         for b in r["bases"]:
@@ -94,8 +91,19 @@ def read(dest, k, smoke):
     return x, a, h, packed
 
 
+def select_batches(key, count, sample, seed):
+    """Rank batch IDs independently per setting, without replacement."""
+    if not 1 <= sample <= count:
+        raise ValueError("Sample size exceeds the number of batches")
+
+    def rank(j):
+        return sha(f"{seed}:{key}:{j}".encode("ascii"))
+
+    return sorted(sorted(range(count), key=rank)[:sample])
+
+
 def check_inputs(task):
-    dest, k, smoke, spot = task
+    dest, k, smoke, selected = task
     x, _, h, packed = read(dest, k, smoke)
     models = {b: model(k, b) for b in CASES[k]["bases"]}
     tools = {}
@@ -106,17 +114,15 @@ def check_inputs(task):
             assert digest == expected.tobytes(), (k, j, "input digest")
             for b, ids, e, s, y, u in parts:
                 ix = j * n + ids
-                assert np.all(x["basis"][ix] == (b == "Z")) and np.array_equal(
-                    y, x["y"][ix]
-                )
-        if spot:
+                assert np.all(x["basis"][ix] == (b == "Z")) and np.array_equal(y, x["y"][ix])
+        if selected:
             for b, m in models.items():
                 tools[b] = Decoders(m, b, k)
-            a, d = batch(k, 0, models, tools, smoke)
-            assert np.array_equal(d, h[0]) and np.array_equal(a, packed[:n]), (
-                k,
-                "first batch differs",
-            )
+            for j in selected:
+                a, d = batch(k, j, models, tools, smoke)
+                assert np.array_equal(d, h[j]) and np.array_equal(
+                    a, packed[j * n : (j + 1) * n]
+                ), (k, j, "batch differs")
     finally:
         for p in tools.values():
             p.gf.close()
@@ -254,21 +260,35 @@ def main():
     p.add_argument(
         "--inputs", action="store_true", help="Regenerate and verify every input batch"
     )
-    p.add_argument(
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
         "--spot",
         action="store_true",
         help="Also decode and audit the first batch of every setting",
     )
-    p.add_argument("--workers", type=int, default=2)
-    p.add_argument(
-        "--smoke", action="store_true", help="Check a separate smoke run only"
+    mode.add_argument(
+        "--sample", type=int, help="Random batches per setting, without replacement"
     )
+    p.add_argument("--sample-seed", type=int, help="Verifier's integer seed for --sample")
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--smoke", action="store_true", help="Check a separate smoke run only")
     p.add_argument(
         "--write",
         type=Path,
         help="Write tables to a new directory instead of checking them",
     )
     args = p.parse_args()
+    if (args.sample is None) != (args.sample_seed is None):
+        p.error("Supply --sample and --sample-seed together")
+    selected = {k: [0] if args.spot else [] for k in CASES}
+    if args.sample is not None:
+        sizes = {k: 1 if args.smoke else r["shots"] // r["batch"] for k, r in CASES.items()}
+        if not 1 <= args.sample <= min(sizes.values()):
+            p.error(f"--sample must be between 1 and {min(sizes.values())}")
+        selected = {
+            k: select_batches(k, n, args.sample, args.sample_seed) for k, n in sizes.items()
+        }
+        print("Selected batches (zero-based)", json.dumps(selected, sort_keys=True), flush=True)
     assert 1 <= args.workers <= 192
     dest = args.raw_dir.resolve()
     main_grid = check_plan()
@@ -277,8 +297,7 @@ def main():
         "smoke" if args.smoke else "run"
     )
     assert (
-        meta["public"]["commit"] == plan["gf_commit"]
-        and meta["public"]["version"] == "1.0.0"
+        meta["public"]["commit"] == plan["gf_commit"] and meta["public"]["version"] == "1.0.0"
     )
     assert not (set(meta["public"]) & {"path", "executable"})
     if (dest / "SHA256SUMS").exists():
@@ -291,19 +310,17 @@ def main():
         x, a, _, _ = read(dest, k, args.smoke)
         rows.extend(score(k, x, a))
     assert len(rows) == 108
-    if args.inputs or args.spot:
+    if args.inputs or any(selected.values()):
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             counts = list(
-                pool.map(
-                    check_inputs, [(dest, k, args.smoke, args.spot) for k in CASES]
-                )
+                pool.map(check_inputs, [(dest, k, args.smoke, selected[k]) for k in CASES])
             )
         assert sum(counts) == (18 if args.smoke else 21940)
         print(
             "Verified input batches",
             sum(counts),
-            "first batches re-decoded",
-            len(counts) if args.spot else 0,
+            "batches re-decoded",
+            sum(map(len, selected.values())),
         )
     if args.smoke:
         print("Smoke checks passed. No study tables generated.")
@@ -315,9 +332,7 @@ def main():
             (args.write / name).write_text(content, encoding="utf8")
     else:
         for name, content in output.items():
-            assert (HERE / name).read_text(encoding="utf8") == content, (
-                name + " differs"
-            )
+            assert (HERE / name).read_text(encoding="utf8") == content, name + " differs"
     print("Verified 6,130,000 fresh shots, 18 settings and 108 decoder rows.")
 
 
