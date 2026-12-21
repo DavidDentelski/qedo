@@ -1,0 +1,64 @@
+cff-version: 1.2.0
+message: "If you use guided-frontier in your research, please cite the Guided Frontier paper and this software release (and arXiv:2606.20513 for the base Frontier dynamic-programming framework)."
+title: "guided-frontier: BP-guided dynamic-programming decoder for quantum LDPC codes"
+abstract: "Unified deterministic C++17 and Python implementation of the Guided Frontier decoder and cross-sector conditioning for quantum LDPC memories."
+type: software
+version: "1.1.2"
+date-released: "2026-12-14"
+license: "AGPL-3.0-only"
+repository-code: "https://gitlab.inria.fr/leverrie/guided-frontier"
+url: "https://gitlab.inria.fr/leverrie/guided-frontier"
+authors:
+  - family-names: "Leverrier"
+    given-names: "Anthony"
+    affiliation: "Inria Paris, COSMIQ team"
+    email: "anthony.leverrier@inria.fr"
+keywords:
+  - "quantum error correction"
+  - "quantum LDPC"
+  - "QLDPC"
+  - "CSS codes"
+  - "detector error model"
+  - "coset decoding"
+  - "dynamic programming"
+  - "belief propagation"
+  - "frontier decoder"
+  - "guided frontier"
+  - "Stim"
+  - "Sinter"
+preferred-citation:
+  type: article
+  title: "Guided Frontier: Using BP to Guide Dynamic-Programming Decoding of Quantum LDPC Codes"
+  authors:
+    - family-names: "Leverrier"
+      given-names: "Anthony"
+      affiliation: "Inria Paris, France"
+  year: 2026
+  doi: "10.48550/arXiv.2612.15295"
+  url: "https://arxiv.org/abs/2612.15295"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.15295"
+      description: "arXiv identifier"
+references:
+  - type: article
+    title: "Approximating optimal decoding of quantum LDPC codes with narrow frontiers"
+    authors:
+      - family-names: "Leverrier"
+        given-names: "Anthony"
+      - family-names: "Urbanke"
+        given-names: "Rüdiger"
+    year: 2026
+    doi: "10.48550/arXiv.2606.20513"
+    url: "https://arxiv.org/abs/2606.20513"
+    identifiers:
+      - type: other
+        value: "arXiv:2606.20513"
+        description: "arXiv identifier"
+  - type: dataset
+    title: "Guided Frontier — Paper Data, Tables, and Reproducibility Archive"
+    authors:
+      - family-names: "Leverrier"
+        given-names: "Anthony"
+    year: 2026
+    url: "https://gitlab.inria.fr/leverrie/guided-frontier-repro"

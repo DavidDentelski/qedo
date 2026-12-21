@@ -1,0 +1,31 @@
+name: Linux checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned decoder and audit
+        run: PYTHON=python QEC_AUDIT_ENV="$RUNNER_TEMP/audit" bash install.sh
+      - name: Test installed package and public results
+        run: |
+          source "$RUNNER_TEMP/audit/bin/activate"
+          python -m pip install pytest build
+          python -m pytest -q
+          qec-audit demo
+          python examples/public_gf.py
+          python results/reproduce.py --check
+          python -m build
+          python tools/check_dist.py dist

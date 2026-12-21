@@ -1,0 +1,19 @@
+Guided Frontier
+Copyright (c) 2026 Inria
+
+Author: Anthony Leverrier (Inria Paris, COSMIQ team)
+Institutional record: Inria BIL Software_5919
+Funding: France 2030 / ANR grant ANR-22-PETQ-0006
+
+This software is licensed under the GNU Affero General Public License v3.0 only
+(SPDX-License-Identifier: AGPL-3.0-only). See the LICENSE file for the full
+license text.
+
+Provenance & Lineage:
+- Guided Frontier builds on the unguided offline Frontier decoder baseline
+  (A. Leverrier and R. Urbanke, "Approximating optimal decoding of quantum
+  LDPC codes with narrow frontiers", arXiv:2606.20513, 2026, released under
+  Apache-2.0 at https://github.com/aleverrier/frontier).
+- All original and new code in this repository is owned by Inria.
+- Third-party runtime dependencies (NumPy, SciPy, Stim, and optional ldpc and
+  Sinter) are distributed separately under their own licenses.

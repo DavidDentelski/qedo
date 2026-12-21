@@ -1,0 +1,17 @@
+# Changes
+
+## 0.3.0b1
+
+- Added one-command installation, an archive-free exact demonstration and tutorials for public GF, callbacks and reusable panels.
+- Included aggregate reanalysis counts, statistical checks and scripts to reproduce the figures.
+- Added an automated Linux test workflow and release privacy checks.
+
+## 0.3.0a2
+
+- Preserved exact Stim probabilities through saving, prediction and scoring.
+- Checked all 31,840 input batches and handled idle bases during memory reporting.
+
+## 0.3.0a1
+
+- Replaced the historical prediction rule with public Guided Frontier v1.0.0 in an isolated process.
+- Added convergence flags, versioned references and frame-specific evidence. Earlier references and private panels are incompatible.

@@ -1,0 +1,357 @@
+"""One fixed experiment at a time. Batches have independent, stable random streams."""
+
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
+import importlib.metadata
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import platform
+import secrets
+import time
+import numpy as np
+import scipy
+import stim
+from ._gf import _native
+from .public import identity
+from . import _storage as store
+from ._model import Model, binary, circuit_text, integer, labels
+from ._result import Result, counts, probability
+
+
+def _name(decoder):
+    if callable(decoder):
+        return getattr(decoder, "__name__", type(decoder).__name__)
+    if decoder not in ("gf", "gf256", "pymatching"):
+        raise ValueError("Unknown decoder.")
+    return decoder
+
+
+def _fingerprint(decoder):
+    files = sorted(Path(__file__).parent.rglob("*.py")) + [Path(_native.__file__)]
+    return dict(
+        public_gf=identity() if decoder in ("gf", "gf256") else None,
+        engine=store.digest("".join(store.file_hash(f) for f in files).encode()),
+        python=platform.python_version(),
+        machine=platform.machine(),
+        numpy=np.__version__,
+        scipy=scipy.__version__,
+        stim=stim.__version__,
+        matching=importlib.metadata.version("pymatching") if decoder == "pymatching" else None,
+    )
+
+
+def _read_frozen(model, path, config):
+    # This file is private. Do not hand it to candidate code or accept untrusted archives.
+    key = config["records_sha256"]
+    cached = getattr(model, "_frozen", None)
+    if cached is not None and cached[0] == key:
+        return cached[1:]
+    n = config["shots"]
+    with Path(path).open("rb") as stream:
+        import hashlib
+
+        if hashlib.file_digest(stream, "sha256").hexdigest() != key:
+            raise ValueError("Frozen records changed.")
+        stream.seek(0)
+        with np.load(stream, allow_pickle=False) as z:
+            if str(z["circuit_sha256"].item()) != config["circuit_sha256"]:
+                raise ValueError("Frozen records are for a different circuit.")
+            s = binary(z["syndromes"], (n, model.D.shape[0]), "syndromes")
+            y = labels(z["truth"], n, model.bits)
+            e = binary(z["errors"], (n, len(model.p)), "errors")
+            u = z["uniforms"]
+    if u.shape != (n,) or u.dtype.kind != "f" or not np.all((u >= 0) & (u < 1)):
+        raise ValueError("Invalid stored uniforms.")
+    from scipy.sparse import csr_matrix
+
+    e = csr_matrix(e, dtype=np.int32)
+    sv, yv = model.project(e)
+    if not np.array_equal(sv, s) or not np.array_equal(yv, y):
+        raise ValueError("Frozen records disagree with the effective model.")
+    model._frozen = (key, e, s, y, u)
+    return e, s, y, u
+
+
+def _init(text, settings, decoder, records):
+    global _worker
+    _worker = (Model(text), settings, decoder, records)
+
+
+def _work(batch):
+    return _batch(*_worker, batch)
+
+
+def _batch(model, config, decoder, records, index):
+    n = min(config["batch_size"], config["shots"] - index * config["batch_size"])
+    if records is not None:
+        first = index * config["batch_size"]
+        e, s, y, u = (a[first : first + n] for a in _read_frozen(model, records, config))
+    else:
+        seed = np.random.SeedSequence(config["seed"], spawn_key=(index,))
+        a, b = seed.spawn(2)
+        e = model.sample(n, np.random.default_rng(a))
+        s, y = model.project(e)
+        u = np.random.default_rng(b).random(n)
+    start = time.process_time()
+    g = model.predict(decoder, s, (config["runtime"] or {}).get("public_gf"))
+    decoded = time.process_time() - start if model.last_cpu is None else model.last_cpu
+    ok = model.last_ok
+    start = time.process_time()
+    marks = model.marks(s, e, y, u, g, config["audit_width"], config["engine"] == "fast")
+    audited = time.process_time() - start
+    stats = dict(
+        **counts(y, g, marks),
+        nonconverged=int((~ok).sum()) if ok is not None else 0,
+        decoder_cpu_s=decoded,
+        audit_cpu_s=audited,
+    )
+    arrays = None
+    if config["panel"]:
+        arrays = dict(y=y, u=u, g=g, marks=marks, s=s, indices=e.indices, indptr=e.indptr)
+        if ok is not None:
+            arrays["converged"] = ok
+    return stats, arrays
+
+
+class Auditor:
+    """Reusable evaluator for a fixed Stim circuit. Pass a circuit object or a file path."""
+
+    def __init__(self, circuit, *, audit_width=8192, engine="fast"):
+        self.text = circuit_text(circuit)
+        self.digest = store.digest(self.text.encode())
+        self.width = integer(audit_width, "audit_width", 1, 131072)
+        if engine not in ("reference", "fast"):
+            raise ValueError("Use engine='fast' or 'reference'.")
+        self.engine = engine
+        self.model = Model(self.text)
+
+    def close(self):
+        self.model.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def evaluate(
+        self,
+        decoder="gf",
+        *,
+        shots,
+        seed=None,
+        confidence=0.95,
+        threshold=0.05,
+        workers=1,
+        batch_size=1024,
+        checkpoint=None,
+        decoder_id=None,
+        records=None,
+    ):
+        """Audit a predetermined number of independent draws. Custom callbacks receive only syndromes."""
+        return self._run(
+            decoder,
+            shots,
+            seed,
+            confidence,
+            threshold,
+            workers,
+            batch_size,
+            checkpoint,
+            decoder_id,
+            False,
+            records,
+        )
+
+    def build(
+        self,
+        directory,
+        *,
+        decoder="gf",
+        shots,
+        seed=None,
+        confidence=0.95,
+        threshold=0.05,
+        workers=1,
+        batch_size=1024,
+        decoder_id=None,
+        records=None,
+    ):
+        """Build a private reusable panel and a separable public input directory."""
+        return self._run(
+            decoder,
+            shots,
+            seed,
+            confidence,
+            threshold,
+            workers,
+            batch_size,
+            directory,
+            decoder_id,
+            True,
+            records,
+        )
+
+    def _run(
+        self,
+        decoder,
+        shots,
+        seed,
+        confidence,
+        threshold,
+        workers,
+        batch_size,
+        checkpoint,
+        decoder_id,
+        panel,
+        records,
+    ):
+        start = time.perf_counter()
+        workers = integer(workers, "workers", 1, os.cpu_count() or 1)
+        shots = integer(shots, "shots")
+        batch_size = integer(batch_size, "batch_size", 1, 1000000)
+        confidence = probability(confidence, "confidence")
+        threshold = probability(threshold, "threshold")
+        name = _name(decoder)
+        if (
+            callable(decoder)
+            and checkpoint is not None
+            and not (isinstance(decoder_id, str) and decoder_id.strip())
+        ):
+            raise ValueError(
+                "Supply an immutable decoder_id for a checkpointed custom decoder."
+            )
+        if decoder_id is not None and not isinstance(decoder_id, str):
+            raise ValueError("decoder_id must be a string.")
+        root = Path(checkpoint) if checkpoint is not None else None
+        if panel:
+            root = root / "private"
+        if records is not None and seed is not None:
+            raise ValueError("Frozen records already contain the draws. Omit seed.")
+        if seed is not None:
+            seed = integer(seed, "seed", 0)
+        with store.exclusive(root) if root is not None else nullcontext():
+            if root is not None and (root / "plan.json").exists() and seed is None:
+                seed = json.loads((root / "plan.json").read_bytes())["seed"]
+            if seed is None and records is None:
+                seed = secrets.randbits(128)
+            config = dict(
+                schema=2,
+                records_sha256=store.file_hash(records) if records is not None else None,
+                shots=shots,
+                seed=seed,
+                decoder=name,
+                decoder_id=decoder_id,
+                audit_width=self.width,
+                engine=self.engine,
+                circuit_sha256=self.digest,
+                panel=panel,
+                confidence=confidence,
+                threshold=threshold,
+                batch_size=batch_size,
+                runtime=_fingerprint(name) if root is not None else None,
+            )
+            if records is not None:
+                _read_frozen(self.model, records, config)
+            if root is not None:
+                store.lock_config(root / "plan.json", config)
+            n = (shots + batch_size - 1) // batch_size
+            stats = {}
+            for i in range(n):
+                if root is not None and (root / f"{i:08d}.json").exists():
+                    stats[i] = store.load_batch(root, i, config)[0]
+            todo = [i for i in range(n) if i not in stats]
+
+            def keep(i, item):
+                if root is not None:
+                    store.store_batch(root, i, config, item)
+                stats[i] = item[0]
+
+            if workers == 1 or len(todo) < 2:
+                for i in todo:
+                    keep(i, _batch(self.model, config, decoder, records, i))
+            else:
+                with ProcessPoolExecutor(
+                    min(workers, len(todo)),
+                    mp_context=multiprocessing.get_context("spawn"),
+                    initializer=_init,
+                    initargs=(self.text, config, decoder, records),
+                ) as pool:
+                    # Limit outstanding data and publish batches in their original order.
+                    for first in range(0, len(todo), workers * 4):
+                        window = todo[first : first + workers * 4]
+                        for i, item in zip(window, pool.map(_work, window), strict=True):
+                            keep(i, item)
+            if panel:
+                from .panel import _publish_inputs
+
+                _publish_inputs(root.parent, self, config)
+        values = {key: sum(stats[i][key] for i in range(n)) for key in stats[0]}
+        if values["shots"] != shots:
+            raise ValueError("Incomplete run.")
+        return Result(
+            name,
+            **values,
+            confidence=confidence,
+            threshold=threshold,
+            audit_width=self.width,
+            engine=self.engine,
+            circuit_sha256=self.digest,
+            wall_s=time.perf_counter() - start,
+            method="replay" if records is not None else "direct",
+        )
+
+    def replay(
+        self,
+        *,
+        errors,
+        syndromes,
+        truth,
+        uniforms,
+        predictions,
+        decoder="external",
+        confidence=0.95,
+        threshold=0.05,
+    ):
+        """Score evaluator records from this model's effective column order without sampling.
+
+        Statistical coverage requires independent draws and independent uniforms, with
+        predictions frozen without access to any private columns.
+        """
+        start = time.perf_counter()
+        confidence = probability(confidence, "confidence")
+        threshold = probability(threshold, "threshold")
+        n = integer(len(syndromes), "shots")
+        s = binary(syndromes, (n, self.model.D.shape[0]), "syndromes")
+        e = binary(errors, (n, len(self.model.p)), "errors")
+        y = labels(truth, n, self.model.bits)
+        g = labels(predictions, n, self.model.bits)
+        u = np.asarray(uniforms)
+        if u.shape != (n,) or u.dtype.kind != "f" or not np.all((u >= 0) & (u < 1)):
+            raise ValueError("Expected one independent uniform per shot in [0,1).")
+        sv, yv = self.model.project(e)
+        if not np.array_equal(s, sv) or not np.array_equal(y, yv):
+            raise ValueError("Stored path, syndrome and truth disagree.")
+        tic = time.process_time()
+        m = self.model.marks(s, e, y, u, g, self.width, self.engine == "fast")
+        return Result(
+            decoder,
+            **counts(y, g, m),
+            confidence=confidence,
+            threshold=threshold,
+            audit_width=self.width,
+            engine=self.engine,
+            circuit_sha256=self.digest,
+            decoder_cpu_s=0.0,
+            audit_cpu_s=time.process_time() - tic,
+            wall_s=time.perf_counter() - start,
+            method="replay",
+        )
+
+
+def audit(circuit, decoder="gf", *, shots, audit_width=8192, engine="fast", **kwargs):
+    """Create a fixed-circuit evaluator and run it once. See Auditor.evaluate."""
+    with Auditor(circuit, audit_width=audit_width, engine=engine) as auditor:
+        return auditor.evaluate(decoder, shots=shots, **kwargs)

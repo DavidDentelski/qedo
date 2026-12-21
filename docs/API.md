@@ -1,0 +1,72 @@
+# API and statistical contract
+
+## Fixed decoder
+
+```python
+import qec_audit as qa
+
+auditor = qa.Auditor("memory.stim", audit_width=8192, engine="fast")
+result = auditor.evaluate("gf", shots=10000, batch_size=1024, workers=1,
+                          confidence=0.95, threshold=0.05)
+print(result.summary())
+values = result.to_dict()
+```
+
+A circuit may be a `stim.Circuit` or a filesystem path. The convenience function `qa.audit(circuit, decoder="gf", shots=...)` forwards evaluator options. `qa.upper_bound(failures, marked, confidence=0.95)` calculates the conditional upper limit separately. A zero-failure run returns the conservative value 1 and the decision `no_failures`.
+
+The supported experiment uses the undecomposed effective detector error model. Repeated identical logical and detector signatures are combined by parity. Compiled probabilities must lie strictly between 0 and 0.5 with no unaccounted offsets. A circuit must have detectors, nontrivial modeled noise, deterministic logical information in the absence of noise, and 1–12 observable bits. Limitations of the native frontier representation also apply. A model conversion failure is an error.
+
+### Options
+
+- `decoder` can be `gf`, `gf256`, `pymatching`, or a trusted Python callable receiving only a copy of the uint8 detector matrix. It returns a 1D integer vector, or a 2D integer or boolean matrix with one bit per observable. Specify a deterministic fallback for every shot. No abstentions or postselection. Both public GF options retain nonconverged shots with a zero frame. The result records their count.
+- `shots` must be a fixed positive integer selected before evaluation. A seed and batch size define stable, separately spawned fault and count streams. Worker count is independent of these streams. A seed omitted on a new run is generated privately. For a reproducible standalone run provide a seed and retain it privately, or use a checkpoint.
+- `audit_width` from 1 to 131072 sets the primary and representative searches. This experimental knob never changes decoder predictions. The primary window is 16, guide beta 0.40 and regional widths 16384, 32768 and 16384. Regions stop once a mark is certain. No monotone improvement guarantee applies. Large widths may exhaust memory.
+- `engine="reference"` disables the accelerated audit paths and uses full mass buffers and the original allocation routine. Both modes share a compiled implementation. Use it for regression testing.
+- `checkpoint` stores private, integrity-checked counts per completed batch. Resume with the same parameters, source and dependencies. The worker count may change. A custom decoder requires an immutable `decoder_id` identifying code, weights and fallback policy. The caller is responsible for updating that identity. A POSIX owner-only folder is required. Incompatible or damaged records produce errors.
+- `workers` defaults to one. With multiple workers use an importable top-level callable and protect the driver with `if __name__ == "__main__":`. Set BLAS thread counts to one before Python starts. Each worker holds its own models and isolated GF process. Size memory on a pilot before scaling.
+- `records` accepts a private frozen NPZ for evaluation without sampling. Omit the seed. Input records are loaded once per process, so plan memory accordingly.
+
+## Results
+
+`ler` means observed logical block error rate. `upper` bounds the relative improvement available at the same observation and noise model. `threshold` is a fraction. A verdict of `below_threshold` uses a strict comparison at full precision. `unresolved` does not imply a better decoder exists. `primary_marked`, `regional_attempts` and `marked` separate the two computational stages. CPU times cover decoder and audit operations, excluding initial model construction. On resume the totals include completed batches and elapsed time covers this invocation. A supplied prediction file incurs no measured decoder time.
+
+The JSON includes `unmarked_share` and `sampling_margin`. The latter is the upper limit minus the observed unmarked fraction. The observed share includes true headroom, possible audit slack and sampling fluctuation. It cannot identify intrinsic slack by itself. No-failure runs report null in both fields. A fixed confidence applies to a single planned result. Allocate error probability before making multiple simultaneous claims.
+
+## Frozen record format
+
+An evaluator can call `auditor.replay(errors=E, syndromes=S, truth=Y, uniforms=U, predictions=G)` to score previously frozen predictions without invoking a decoder. The CLI `run --records` and `build --records` instead compute predictions using a supplied decoder. Supply the following NPZ fields.
+
+| Key | Type and meaning |
+|---|---|
+| circuit_sha256 | Scalar string with `auditor.digest` |
+| errors | N × M binary effective paths in the compiled model's column order |
+| syndromes | N × D binary detector events in Stim order |
+| truth | N integer logical frames or N × L binary observable rows |
+| uniforms | N floating-point independent counting uniforms in [0, 1) |
+
+Path projection, label ranges and circuit identities are checked. These checks cannot verify random sampling, independence or blindness. Preserve the exact model, probabilities and original sampling protocol. Never use untrusted callbacks in the evaluator process or distribute the record file.
+
+## Public Guided Frontier
+
+The isolated subprocess loads the pinned distribution with Python isolated mode. The worker checks the installed Python sources, the imported native module against its wheel record and both module locations. It sends decoder and dependency versions, import path, parameters and native digest back to the evaluator. Use a trusted wheel built from the pinned checkout. Set `QEC_GF_PYTHON` to an absolute Python path to use a separate virtual environment. The default uses the current interpreter in a separate process.
+
+```python
+import stim
+import numpy as np
+from qec_audit import PublicGF
+
+c = stim.Circuit.from_file("examples/repetition.stim")
+rows = np.zeros((1, c.num_detectors), dtype=np.uint8)
+with PublicGF(c, ("gf", "gf256"), basis="Z") as model:
+    print(model.info)
+    for method, (frames, converged, seconds) in model.predict(rows).items():
+        print(method, frames, converged, seconds)
+```
+
+Each row goes to `decode_shot(row, return_risk=True)` once per requested configuration, including repeated syndromes. GF-default calls `FrontierDecoder.from_circuit(c)`. GF256 calls `from_dem(c.detector_error_model(), is_target_det=np.ones(c.num_detectors, dtype=bool), m_screen=None, K=256, deltas=(10., 15.))`. CPU timing covers the decoder loop in the child. The output uses unsigned little-endian 16-bit frames in shot order. A set bit at position zero means logical observable zero is flipped.
+
+## Saved references
+
+Point `QEC_AUDIT_REFERENCES` at a completed [reanalysis report](REANALYSIS.md). Use `cases()`, `circuit(key, basis)` and `inputs(key)` before prediction. Basis 0 means X and 1 means Z. Only the evaluator should construct `Scorer(key)`. Its `score(predictions)` applies a fixed donor pool on main settings and the paired comparison with GF-default marks on secondary settings. Use `reference("GF-default")` or `reference("GF256")` for the two archived public arms. `from_counts` uses separate exact limits with a split tail. Legacy files, unverified smoke reports and incompatible panels are rejected.
+
+For one planned bracket `alpha` is split between its two endpoints. To reproduce the 160-row family allocation pass `alpha=0.05/160`. Preserve signed gains and inspect unexpected intervals. `upper_one_sided` is a separate single-endpoint calculation.

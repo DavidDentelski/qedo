@@ -1,0 +1,29 @@
+QEC Audit 0.3.0b1, 21 December 2026.
+Original QEC Audit contributions copyright (c) 2026 David Dentelski.
+QEC Audit is licensed under the GNU Affero General Public License,
+version 3 only (AGPL-3.0-only). See LICENSE for the full text.
+This version builds on the QEC Audit research release of 20 December 2026.
+Third-party materials retain their respective copyrights and licenses.
+
+Predictions use Anthony Leverrier's unmodified Guided Frontier v1.0.0
+as a separate dependency, commit d4d8247950ac851d0dce6bf5e6fb6a2a89948f81.
+https://gitlab.inria.fr/leverrie/guided-frontier
+
+The audit evaluator includes material derived from Guided Frontier
+1.1.2+bb12 by Anthony Leverrier, Inria COSMIQ, copyright 2026 Inria.
+See third_party/NOTICE, third_party/LICENSE and third_party/CITATION.cff.
+As of 21 December 2026, QEC Audit has modified qec_audit._gf and native/
+for model compilation, passive path tracking, extended-precision retained
+mass and accounting in accelerated quiet-skip and lazy-merge routines.
+Other changes include BB adaptations, active-detector capacity guards,
+frame space sizing and validation before conversion to float64. This
+evaluator has no role in generating experiment predictions.
+No study predictions, private panels or user records are distributed.
+
+BB72 circuits in study/circuits/bb_*.stim
+Copyright 2026 The QArena authors
+These four files are licensed under the Apache License, Version 2.0.
+David Dentelski adapted the X and Z circuits of QArena's bb72-bravyi-v1
+for uniform and Z-biased noise. See third_party/qarena/LICENSE,
+third_party/qarena/NOTICE and third_party/qarena/README.md.
+The reported trials are QEC Audit simulations, independent of the leaderboard.

@@ -1,0 +1,13 @@
+{
+  "commit": "d4d8247950ac851d0dce6bf5e6fb6a2a89948f81",
+  "source": {
+    "__init__.py": "326f68ddf8a9cdfb373d2c84950093c5afa2484a78a336ae122594933e936224",
+    "__main__.py": "18a993d4713f7a667019283e292d240c029e77f24b8d60f825bda2a676d5656a",
+    "conditioner.py": "254b186a558f8237ee3c6cfa30d76894a60f491dd4af769dc6ecd4551218b2a6",
+    "decoder.py": "857d6f782ebcc5f5fd3574177183036bf7f48164cf0c5fe4278016c873f4b9b7",
+    "metrics.py": "957f60762bfb01e1cb3bdee7ff7f1b5533d54ec0481d8ad5b231252e2299d643",
+    "sinter.py": "bb11a6b935a9694b3a44805707b11662b0e010ecc29986f45e494d61ee800b37",
+    "spec.py": "9f63d2a21ac7ca3ea1a93361ef107f7dfb8a0bc456b7d0d3df90d6a093246133"
+  },
+  "version": "1.0.0"
+}

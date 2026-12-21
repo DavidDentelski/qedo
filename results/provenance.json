@@ -1,0 +1,29 @@
+{
+  "study": "Public Guided Frontier reanalysis",
+  "study_commit": "c88841e2887a0728e88bd365cc2ce007f31bc47f",
+  "draws": 6438000,
+  "batches": 31840,
+  "settings": 29,
+  "rows": 160,
+  "decoder_commit": "d4d8247950ac851d0dce6bf5e6fb6a2a89948f81",
+  "decoder_version": "1.0.0",
+  "decoder_native_sha256": "9a169cd96a3c75b4f8138a5aba802c65d1dac8a4ac0f36bc81a5ee68fc343174",
+  "gf_default": "(circuit: 'stim.Circuit', is_target_det: 'np.ndarray | None' = None, *, m_screen: 'float | None' = 1.5, cond_mode: 'CondMode' = 'E2W', K: 'int' = 8192, deltas: 'tuple[float, ...]' = (13.0, 22.0), beta: 'float' = 0.75, block_size: 'Literal[1, 4]' = 4) -> 'FrontierDecoder'",
+  "gf256": "from_dem, all detectors, m_screen=None, K=256, deltas=(10.0,15.0)",
+  "nonconvergence": "Zero-frame fallback, all shots retained",
+  "python": "3.12.13",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "stim": "1.16.0",
+  "cpu": "192 physical cores, c7a.48xlarge",
+  "threshold": 0.05,
+  "endpoint_alpha": 0.00015625,
+  "audit_width": 8192,
+  "independent_confirmation": false,
+  "reproducibility": "Aggregate endpoints, tables and plots can be rebuilt from these files. Shot-level verification requires private records.",
+  "circuits_sha256": "d27e358d990c5a59b5756a2f98f8c0a44fe6168896a73806ba268a95602477b6",
+  "sha256": {
+    "intervals.csv": "0f271e84f8379c9c91f6a22d239e4adc1f862098d9035ab8c3744eec5ba79f9e",
+    "timing.csv": "09205412e08e1009a80bbcad7cd9df7c853180dfa780cfb27f3e46837b87eace"
+  }
+}

@@ -1,0 +1,42 @@
+# Installation
+
+Use Linux x86-64 or Ubuntu on WSL2. Both installers require Python 3.12 with venv and a CPU with SSE4.2 and POPCNT. The prebuilt kit targets glibc 2.38 or later and a compatible C++ runtime. On Windows, open an Ubuntu terminal and use the native Linux filesystem for private records.
+
+## From a checkout
+
+Install Git, Python 3.12 development headers and a C++17 compiler. On Ubuntu 24.04 the relevant packages are `git`, `python3.12-venv`, `python3.12-dev` and `build-essential`. Then run the installer from the project root.
+
+```bash
+bash install.sh
+```
+
+The source installer downloads dependencies and builds both native extensions, which can take several minutes. It requests Guided Frontier from commit `d4d8247950ac851d0dce6bf5e6fb6a2a89948f81`. The prediction process verifies the source and installed module identities. For restricted networks use the offline kit.
+
+## Offline kit
+
+Extract the entire kit and run `bash install.sh` in its top-level directory. This version checks SHA-256 digests, uses only bundled wheels, and runs the same deterministic self-test. It requires no Git checkout or compiler. The kit includes source archives, examples, documentation and aggregate results.
+
+## Run and verify
+
+```bash
+source "$HOME/.local/share/qec-audit/0.3.0b1/bin/activate"
+qec-audit --version
+qec-audit self-test
+qec-audit demo
+```
+
+The first command activates the environment for this terminal only. See the [tutorial](QUICKSTART.md) for expected results. For a default Ubuntu installation the PowerShell shortcut is `./tools/qec-audit.ps1 demo` from the checkout or `./qec-audit.ps1 demo` from the extracted kit.
+
+## Troubleshooting
+
+| Symptom | Action |
+|---|---|
+| Python 3.12 missing from PATH | Set `PYTHON=/absolute/path/to/python3.12` before `bash install.sh`. |
+| Destination already exists | Activate it or use a new path, e.g. `QEC_AUDIT_ENV="$HOME/.venvs/qa2" bash install.sh`. |
+| Missing Python headers or C++ compiler | Install development packages or use the offline kit. |
+| A system library is too old | Build from source on the target host. |
+| Public decoder verification failed | Check `QEC_GF_PYTHON` and ensure that the selected environment has the pinned wheel. |
+| A panel fails permission checks | Keep checkpoints under the owner's Linux home directory with mode 0700. |
+| No reference files installed | `demo` and `run` work from a clean installation. Scoring a saved study requires the private report. |
+
+The installers never overwrite an existing environment. To uninstall, remove only the dedicated environment you created. For testing and build instructions see [Contributing](../CONTRIBUTING.md).

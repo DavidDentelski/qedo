@@ -1,0 +1,10 @@
+QArena task package: decoder
+Copyright 2026 The QArena authors
+
+This package is licensed under the Apache License, Version 2.0 (see LICENSE), except for the files that SOURCES.md
+assigns to another license.
+
+Files circuits/surface*, circuits/color*:
+  derived from Chromobius (gen and clorco), https://github.com/quantumlib/chromobius at commit acd09febcd6d4c9001b4d708507c8bfb10e4322e (Apache-2.0).
+  Circuits generated with the gen and clorco packages of Chromobius (Apache License 2.0).
+  Modifications: QArena chose code distance, rounds and noise; the generated circuits are frozen as Stim text.

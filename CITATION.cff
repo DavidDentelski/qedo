@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Please cite QEC Audit, its version and the decoder implementations you use."
+title: "QEC Audit"
+type: software
+authors:
+  - given-names: "David"
+    family-names: "Dentelski"
+    email: "Daviddentelski@gmail.com"
+    orcid: "https://orcid.org/0000-0003-1845-4783"
+version: "0.3.0b1"
+license: "AGPL-3.0-only"
+abstract: "Statistical bounds on potential reductions in logical block error for fixed quantum error correction decoders."
+keywords:
+  - quantum error correction
+  - logical error rate
+  - statistical inference
+references:
+  - type: software
+    title: "Guided Frontier"
+    authors:
+      - family-names: "Leverrier"
+        given-names: "Anthony"
+    version: "1.0.0"
+    repository-code: "https://gitlab.inria.fr/leverrie/guided-frontier"
+    commit: "d4d8247950ac851d0dce6bf5e6fb6a2a89948f81"

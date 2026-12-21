@@ -1,0 +1,7 @@
+# Bit-flip repetition memory. One block, one logical observable.
+R 0 1 2
+X_ERROR(0.08) 0 1 2
+M 0 1 2
+DETECTOR rec[-3] rec[-2]
+DETECTOR rec[-2] rec[-1]
+OBSERVABLE_INCLUDE(0) rec[-3]

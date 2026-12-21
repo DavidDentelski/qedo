@@ -1,0 +1,12 @@
+key,code,p,noise,shots,batch,decoders,smoke,seed_sha256
+s7_v_5,Rotated surface d7,0.005,uniform,100000,100,GF-default GF256 MWPM Correlated BP_OSD Tesseract,10,4cf1f46d916a42097a4a439b8e88779cff503478933d4316a589189c0454e383
+s9_v_7,Rotated surface d9,0.007,uniform,10000,20,GF-default GF256 MWPM Correlated BP_OSD Tesseract,4,cb18f5e687041d0385d86160595040dd4a90e680bb5ec7b15efa69d7fe6ef9de
+c7_v_3,XYZ color d7,0.003,uniform,100000,100,GF-default GF256 BP_OSD Tesseract,10,2c837cd7eecbed5c7cadb272a9a0bd113e3eff7ef60dcdd18b5226f169773ee4
+c9_v_5,XYZ color d9,0.005,uniform,10000,20,GF-default GF256 BP_OSD Tesseract,4,1e945cf76d9a77c4c19476b22f710d352fdba232c9ed200e513dc001adba8bd6
+D5_v_2,Superdense d5,0.002,uniform,10000,20,GF-default GF256 Chromobius Tesseract,4,ef18f26ce99a33cf34b2f5d1c73c8ea0074847e10da9bc617862b8134fbe1bfa
+D7_v_2,Superdense d7,0.002,uniform,10000,10,GF-default GF256 Chromobius Tesseract,2,8431c13f8ab75dcb183126558eaf06b3b95a75f6409d1b4df39d343badc63b0f
+D9_v_2,Superdense d9,0.002,uniform,10000,5,GF-default GF256 Chromobius Tesseract,2,f84cd20413f12ff233f81a10d214b7c2cb8e1cced5867b4111d7ddd71ed40009
+h34_v_3,HGP34,0.003,uniform,2000,10,GF-default GF256 OSD0 LSD0 Relay5,8,d8a4b9ec2db8086142f0409fb6f760399ae3bdbe3a4766f422c334f12282869a
+hp_v_3,HGP65,0.003,uniform,1000,5,GF-default GF256 OSD0 LSD0 Relay5,3,34ed2317bc671e4d2fd1d617bc9c4edd497240cbe0efa6834e8fce7ec781a87a
+bb_v_4,BB72,0.004,uniform,50000,20,GF-default GF256 Relay50 OSD0 LSD0,3,59ba5e6d5aff49bac4a36c349348e59af967e2fb5ca650bca553603bf4c68e4c
+bb_z_5,BB72,0.005,Z-biased,5000,10,GF-default GF256 Relay50 OSD0 LSD0,2,69654d1c4c38cca9e127e36f3554596a29fad7f76eea9588f43ac3964d4cd6cd

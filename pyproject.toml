@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qec-decoder-audit"
+version = "0.3.0b1"
+authors = [{name = "David Dentelski", email = "Daviddentelski@gmail.com"}]
+description = "Bound possible relative improvement in quantum error correction decoders"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy>=2.0,<3", "scipy>=1.13,<2", "stim>=1.15,<2", "guided-frontier==1.0.0"]
+license = "AGPL-3.0-only"
+license-files = [
+    "LICENSE", "NOTICE", "third_party/LICENSE", "third_party/NOTICE",
+    "third_party/CITATION.cff", "third_party/qarena/LICENSE",
+    "third_party/qarena/NOTICE", "third_party/qarena/README.md",
+]
+readme = "README.md"
+
+[project.optional-dependencies]
+matching = ["pymatching>=2.3,<3"]
+study = ["matplotlib>=3.8"]
+test = ["pytest>=8"]
+
+[project.scripts]
+qec-audit = "qec_audit.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["qec_audit*"]
+
+[tool.ruff]
+line-length = 96
+extend-exclude = ["src/qec_audit/_gf"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+qec_audit = ["gf-v1.json"]

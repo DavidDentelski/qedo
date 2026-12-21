@@ -1,0 +1,17 @@
+include README.md LICENSE NOTICE
+recursive-include native *.cpp *.hpp
+recursive-include third_party *
+recursive-include tests *.py
+recursive-include docs *.md
+recursive-include tools *.py *.sh
+recursive-include benchmarks *.py
+recursive-include examples *.py *.stim
+global-exclude *.so *.pyc *.npy *.npz
+
+include src/qec_audit/gf-v1.json
+recursive-include study *.py *.csv *.stim *.md
+include study/plans/circuits.json study/plans/archived-circuits.json study/plans/replay-circuits.json
+recursive-include tools *.ps1 *.txt *.md
+include .github/workflows/tests.yml
+include install.sh CITATION.cff CHANGELOG.md CONTRIBUTING.md
+recursive-include results *.csv *.md *.json *.png *.py
