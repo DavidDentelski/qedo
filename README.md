@@ -1,5 +1,7 @@
 # QEC Audit
 
+[![Linux checks](https://github.com/DavidDentelski/qec-audit/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/DavidDentelski/qec-audit/actions/workflows/tests.yml)
+
 **How much could a better decoder reduce my logical error rate?**
 
 QEC Audit estimates an upper confidence bound on that improvement for a fixed decoder and noisy Stim circuit. It scores the entire logical frame. One wrong bit fails the block.
@@ -8,27 +10,29 @@ A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative
 
 **Research beta 0.3.0b1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
 
-[Five-minute tutorial](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Python API](docs/API.md) · [How the audit works](docs/PROOF.md)
+[Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Python API](docs/API.md) · [How the audit works](docs/PROOF.md)
 
-## Install
+## Getting started
 
-From the repository root or the extracted offline kit, run one command in Linux or Ubuntu on WSL2.
+Use Linux x86-64 or Ubuntu on WSL2 with Python 3.12, venv, Python development headers, Git and a C++17 compiler. The CPU needs SSE4.2 and POPCNT. See the [Ubuntu setup instructions](docs/INSTALL.md) for prerequisites.
 
 ```bash
+git clone https://github.com/DavidDentelski/qec-audit.git
+cd qec-audit
 bash install.sh
-```
-
-The installer creates an isolated environment and runs the self-test. The source build needs Git, a C++17 compiler and Python development headers. The offline kit includes compiled wheels. Both need CPython 3.12 with venv, SSE4.2 and POPCNT. See [installation help](docs/INSTALL.md) for platform details.
-
-## Try it in five minutes
-
-```bash
 source "$HOME/.local/share/qec-audit/0.3.0b1/bin/activate"
 qec-audit demo
-qec-audit run examples/repetition.stim --shots 10000 --seed 17
 ```
 
-The demo checks all eight fault patterns in a repetition code. The exact block error rate is **1.8176%** for both public GF configurations. The second command samples the circuit and reports an audit bound. Look for the upper bound and the number of unmarked failures. The [tutorial](docs/QUICKSTART.md) walks through both outputs.
+The installer creates an isolated environment and runs the self-test. The demo enumerates all eight fault patterns of a three-bit repetition code. Both public Guided Frontier configurations should report an exact block error rate of **1.8176%**. No private data or cloud account is needed.
+
+### Run your first audit
+
+```bash
+qec-audit run examples/repetition.stim --decoder gf --shots 10000 --seed 17
+```
+
+In our test run, 174 of 10,000 shots failed. The audit marked all 174, giving a one-sided 95% upper bound of **1.71% on the possible relative reduction in logical error rate**. The [walkthrough](docs/QUICKSTART.md) explains why the bound stays above zero and how to try your own decoder.
 
 ## Audit your decoder
 
@@ -78,4 +82,6 @@ The four [BB72 circuits](third_party/qarena/README.md) are adapted from QArena a
 
 ## Research and feedback
 
-See the [mathematical argument](docs/PROOF.md), [multi-bit extension](docs/FRAME_PROOF.md), [validation](docs/VALIDATION.md), [change log](CHANGELOG.md) and [testing guide](CONTRIBUTING.md).
+Found a problem? [Open an issue](https://github.com/DavidDentelski/qec-audit/issues/new) with a minimal public example. The [testing guide](CONTRIBUTING.md) lists useful details and what to keep private.
+
+See the [mathematical argument](docs/PROOF.md), [multi-bit extension](docs/FRAME_PROOF.md), [validation](docs/VALIDATION.md) and [change log](CHANGELOG.md).

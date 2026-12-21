@@ -4,9 +4,18 @@ Use Linux x86-64 or Ubuntu on WSL2. Both installers require Python 3.12 with ven
 
 ## From a checkout
 
-Install Git, Python 3.12 development headers and a C++17 compiler. On Ubuntu 24.04 the relevant packages are `git`, `python3.12-venv`, `python3.12-dev` and `build-essential`. Then run the installer from the project root.
+Install Git, Python 3.12 development headers and a C++17 compiler. On Ubuntu 24.04 you can install these prerequisites with
 
 ```bash
+sudo apt update
+sudo apt install git python3.12-venv python3.12-dev build-essential
+```
+
+Then run the installer from the project root. If you already have the source, skip the clone and change to its directory.
+
+```bash
+git clone https://github.com/DavidDentelski/qec-audit.git
+cd qec-audit
 bash install.sh
 ```
 

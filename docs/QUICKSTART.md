@@ -1,11 +1,20 @@
-# A five-minute audit
+# Getting started with QEC Audit
 
-Start in the repository or extracted kit after [installing](INSTALL.md). The examples use a three-bit repetition circuit with an independent bit-flip probability of 8% on each bit.
+This walkthrough takes about five minutes after installation. You will check an exact result, estimate remaining improvement from a sample and try a custom decoder. The example is a three-bit repetition circuit with an independent 8% bit-flip probability on each bit.
+
+## Install and run the demo
+
+Check the [Linux or WSL2 prerequisites](INSTALL.md) first. For a fresh installation, run these commands in a Linux terminal.
 
 ```bash
+git clone https://github.com/DavidDentelski/qec-audit.git
+cd qec-audit
+bash install.sh
 source "$HOME/.local/share/qec-audit/0.3.0b1/bin/activate"
 qec-audit demo
 ```
+
+Already installed? Open a terminal in the repository or extracted kit, then run only the last two commands. Use that terminal for the rest of the walkthrough.
 
 ## 1. Read the result
 
@@ -16,6 +25,16 @@ The demo then gives a **separate example** of inference on independent trials. I
 ```bash
 qec-audit run examples/repetition.stim --decoder gf --shots 10000 --seed 17
 ```
+
+Here are the key lines from our test run.
+
+```text
+10,000 shots   174 block failures   LER 1.74000%
+174 marked   0 unmarked   audit width 8,192
+Upper bound on relative LER reduction   1.70695%   (95.000% one-sided confidence)
+```
+
+The sample error rate varies around the exact 1.8176%. The 1.70695% figure bounds the fraction of the decoder's error rate that a better decoder could remove. With a finite sample, even zero unmarked failures leaves statistical uncertainty. Here the upper bound falls below the 5% target.
 
 | Output | Interpretation |
 |---|---|
@@ -51,4 +70,10 @@ python examples/reusable_panel.py
 
 This creates a temporary panel, predicts with GF256 and compares two ways to use evidence. Intersection reuses marks only on identical wrong frames. Completion directly audits any other failures. The temporary folder is removed when the example exits. To keep a panel or work with a separate decoder author, use the [external workflow](PANELS.md).
 
-These exercises are for learning. Choose your analysis before a research run and account for multiple comparisons. Use a fresh private seed for independent confirmation.
+## 5. Check the benchmark results
+
+```bash
+python results/reproduce.py --check
+```
+
+This verifies the [160 reported comparisons](../results/README.md) from aggregate counts without running the simulations again. For independent confirmation choose the analysis in advance, account for multiple comparisons and use a fresh private seed.

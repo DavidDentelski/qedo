@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite QEC Audit, its version and the decoder implementations you use."
 title: "QEC Audit"
+repository-code: "https://github.com/DavidDentelski/qec-audit"
 type: software
 authors:
   - given-names: "David"
