@@ -24,7 +24,7 @@ source "$HOME/.local/share/qec-audit/0.3.0b1/bin/activate"
 qec-audit demo
 ```
 
-The installer creates an isolated environment and runs the self-test. The demo enumerates all eight fault patterns of a three-bit repetition code. It runs two configurations of unmodified Guided Frontier (GF). **GF-default** uses the public defaults. **GF256** uses a search width of 256. Both should report an exact block error rate of **1.8176%**. No private data or cloud account is needed.
+The installer creates an isolated environment and runs the self-test. The demo enumerates all eight fault patterns of a three-bit repetition code. It runs two configurations of unmodified Guided Frontier (GF). **GF-default** uses the public defaults. **GF-all** targets all detectors on every circuit, turns off screening and uses a search width of 256. Its identifier in the code, data and command line is `gf256`. Both should report an exact block error rate of **1.8176%**. No private data or cloud account is needed.
 
 ### Run your first audit
 
@@ -54,7 +54,7 @@ Your function receives a binary matrix with one detector row per shot. Return an
 
 | Goal | Where to start |
 |---|---|
-| Run unmodified Guided Frontier | [Default GF and GF256](examples/public_gf.py) |
+| Run unmodified Guided Frontier | [GF-default and GF-all](examples/public_gf.py) |
 | Connect a Python decoder | [Callback example](examples/custom_decoder.py) |
 | Compare decoders on the same trials | [Reusable panel example](examples/reusable_panel.py) |
 | Give an external decoder only public inputs | [Separate prediction and scoring](docs/PANELS.md) |
@@ -62,13 +62,13 @@ Your function receives a binary matrix with one detector row per shot. Return an
 
 ## What is being measured?
 
-The commands `--decoder gf` and `--decoder gf256` run [Guided Frontier v1.0.0](https://gitlab.inria.fr/leverrie/guided-frontier) in an isolated process. The prediction interface supplies the circuit, basis when applicable, and detector readings. A separate evaluator uses the fault histories, true logical answers and random numbers for marking. Every nonconverged shot gets a zero frame and is reported. The [engineering review](docs/ENGINEERING_REVIEW.md) describes the two components and their limits.
+The commands `--decoder gf` (GF-default) and `--decoder gf256` (GF-all) run [Guided Frontier v1.0.0](https://gitlab.inria.fr/leverrie/guided-frontier) in an isolated process. The prediction interface supplies the circuit, basis when applicable, and detector readings. A separate evaluator uses the fault histories, true logical answers and random numbers for marking. Every nonconverged shot gets a zero frame and is reported. The [engineering review](docs/ENGINEERING_REVIEW.md) describes the two components and their limits.
 
 The default one-sided confidence is 95% for one fixed evaluation. Select the decoder, circuit, width, shot count and confidence allocation in advance. Use fresh data for confirmation after tuning. Zero failures leave the relative improvement unresolved. The current implementation supports compatible Stim detector error models with 1–12 logical observables. A direct audit needs simulated fault histories. Hardware syndromes alone are insufficient.
 
 ## Fresh confirmation with public shot-level outputs
 
-On **6,130,000 new trials** across the same 18 nominal-distance-5 settings, the paired upper bound fell below 5% for **GF256 in 18/18** and **GF-default in 12/18**. Separate binomial bounds passed in **0/18** for each. The surface circuits have distance 5 and the XYZ color circuits have distance 3.
+On **6,130,000 new trials** across the same 18 nominal-distance-5 settings, the paired upper bound fell below 5% for **GF-all in 18/18** and **GF-default in 12/18**. Separate binomial bounds passed in **0/18** for each. The surface circuits have distance 5 and the XYZ color circuits have distance 3.
 
 Run `python confirmation/check.py` with NumPy and SciPy to check the headline from individual shots. The [fresh results](confirmation/RESULTS.md), [seeds and protocol](confirmation/README.md) and [raw outputs](confirmation/raw/) are public. The 108 fresh comparisons use their own confidence allocation. Repeating the calculation with the archived allocation gives the same pass counts.
 
@@ -80,12 +80,12 @@ How often did the upper bound on possible relative LER reduction fall below 5%? 
 
 | Public decoder | Paired bound | Separate binomial bounds |
 |---|---:|---:|
-| GF256 | **18/18** | 0/18 |
+| GF-all | **18/18** | 0/18 |
 | GF-default | **12/18** | 0/18 |
 
 Pairing uses the fact that every marked shot counted for a decoder is also one of its failures. The separate method bounds the failure rate from above and the mark rate from below, discarding information about that overlap.
 
-**At nominal distances 7 and 9 and on BB72**, 15 of 16 comparisons were unresolved, including both configurations on both BB72 settings. On Superdense d7, the simultaneous confidence bound indicates that GF256 cut GF-default's logical error rate by **at least 13.18%**.
+**At nominal distances 7 and 9 and on BB72**, 15 of 16 comparisons were unresolved, including both configurations on both BB72 settings. On Superdense d7, the simultaneous confidence bound indicates that GF-all cut GF-default's logical error rate by **at least 13.18%**.
 
 ![Paired and separate upper bounds for public GF on the same trials](results/main-bounds.png)
 

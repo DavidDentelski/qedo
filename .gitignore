@@ -9,6 +9,8 @@ __pycache__/
 *.pyc
 *.npz
 *.npy
+# Published shot-level outputs of the fresh confirmation
+!confirmation/raw/*.npz
 *.whl
 *.zip
 *.tar.gz

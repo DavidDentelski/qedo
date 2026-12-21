@@ -54,7 +54,7 @@ A mark is part of an aggregate statistical argument. It cannot identify an indiv
 python examples/public_gf.py
 ```
 
-This sends the four possible detector rows to two configurations of [Guided Frontier (GF)](GLOSSARY.md#decoding-and-auditing). GF-default uses the public defaults. GF256 uses a prediction search width of 256. Each should return frames `[0, 0, 1, 0]`. Use `--decoder gf256` on the run command to try GF256. The audit width is independent of the prediction setting.
+This sends the four possible detector rows to two configurations of [Guided Frontier (GF)](GLOSSARY.md#decoding-and-auditing). GF-default uses the public defaults. GF-all targets all detectors on every circuit, turns off screening and uses a prediction search width of 256. Each should return frames `[0, 0, 1, 0]`. Use `--decoder gf256` on the run command to try GF-all. The audit width is independent of the prediction setting.
 
 ## 3. Try a custom decoder
 
@@ -70,7 +70,7 @@ Replace `majority` with your decoder. Preserve the row order and return one fram
 python examples/reusable_panel.py
 ```
 
-This creates a temporary panel, predicts with GF256 and compares two ways to use evidence. Intersection reuses marks only on identical wrong frames. Completion directly audits any other failures. The temporary folder is removed when the example exits. To keep a panel or work with a separate decoder author, use the [external workflow](PANELS.md).
+This creates a temporary panel, predicts with GF-all (`gf256`) and compares two ways to use evidence. Intersection reuses marks only on identical wrong frames. Completion directly audits any other failures. The temporary folder is removed when the example exits. To keep a panel or work with a separate decoder author, use the [external workflow](PANELS.md).
 
 ## 5. Check the benchmark results
 

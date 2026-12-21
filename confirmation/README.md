@@ -31,7 +31,7 @@ The [plan](plan.json) fixes the new seeds, 27 circuit hashes, settings, decoder 
 
 - XYZ color uses the Z basis. The surface code selects X or Z uniformly per shot. Each setting has separate random streams for basis selection, faults and audit uniforms, indexed by batch.
 - Both predictions use unmodified Guided Frontier v1.0.0 in an isolated process. A nonconverged prediction gets frame zero. A separate QEC Audit evaluator performs the audit with primary width 8,192.
-- GF-default, Tesseract, BP+OSD-4 and both applicable matching decoders trigger audits on their failures. GF256 and BP+OSD-0 are held out. For these one-bit shots, every wrong prediction on the same shot has the same frame. A decoder receives a mark only if it failed and the shot was marked.
+- GF-default, Tesseract, BP+OSD-4 and both applicable matching decoders trigger audits on their failures. GF-all and BP+OSD-0 are held out. The data files and generated tables label GF-all as `GF256`. For these one-bit shots, every wrong prediction on the same shot has the same frame. A decoder receives a mark only if it failed and the shot was marked.
 - Each improvement endpoint receives a tail probability of `0.05 / 216` across 108 comparisons. The columns prefixed with `archive_` repeat calculations on these fresh shots using `0.05 / 320` for comparison with the original study. Separate binomial bounds are diagnostic. The target is a strict upper bound below 5% relative LER reduction.
 
 ## Read one shot

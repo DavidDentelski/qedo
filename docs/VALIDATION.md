@@ -22,4 +22,4 @@ The inventory found 31,840 checkpoints and 29,124,000 non-GF predictions. Unchan
 
 ## Performance
 
-Local pilot extrapolations varied from 4.8 to 6.4 CPU-hours for GF-default and 8.1 to 11.2 for GF256 across the two builds. Allow 5–10 additional CPU-hours for missing or rebuilt audits. Local planning used 30–40 CPU-hours including a reserve for setup and variable search cost. These are estimates. Timing for the complete study belongs in the versioned report.
+Local pilot extrapolations varied from 4.8 to 6.4 CPU-hours for GF-default and 8.1 to 11.2 for GF-all across the two builds. Allow 5–10 additional CPU-hours for missing or rebuilt audits. Local planning used 30–40 CPU-hours including a reserve for setup and variable search cost. These are estimates. Timing for the complete study belongs in the versioned report.

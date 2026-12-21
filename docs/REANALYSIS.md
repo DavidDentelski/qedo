@@ -8,7 +8,7 @@ The [main grid](../study/plans/main.csv) has nine surface-code settings and nine
 
 | Settings | Draws | Archived public comparison |
 |---|---:|---|
-| Main surface and XYZ color | 6,130,000 | GF256 |
+| Main surface and XYZ color | 6,130,000 | GF-all (`GF256` in the data) |
 | BB72 | 55,000 | GF-default against the stored Split arm |
 | Other secondary | 253,000 | None |
 
@@ -47,9 +47,9 @@ Place an empty file named `PAUSE` in the output directory to stop after current 
 
 ## Evidence and interpretation
 
-- Main binary triggers combine GF-default, Tesseract, BP+OSD-4 and applicable matching decoders. GF256 and BP+OSD-0 are held out. Reuse only aligned stable donor marks. Remove legacy-only triggers and audit new GF-default failures.
+- Main binary triggers combine GF-default, Tesseract, BP+OSD-4 and applicable matching decoders. GF-all and BP+OSD-0 are held out. Reuse only aligned stable donor marks. Remove legacy-only triggers and audit new GF-default failures.
 - Secondary arms receive direct audits. Within a shot, share a result only for the identical wrong logical frame. Pair each other decoder with the GF-default marking event.
-- The comparator for achievable gain is GF-default, reversed to GF256 for the default row. A block fails on any wrong observable. The target is strictly below 5% relative LER reduction.
+- The comparator for achievable gain is GF-default, reversed to GF-all for the default row. A block fails on any wrong observable. The target is strictly below 5% relative LER reduction.
 - Each headroom endpoint receives 0.05 divided by twice the row count, or 0.00015625 for 160 rows. Each paired contrast splits that endpoint again. Separate binomial limits use the same endpoint budget. LER limits, signed gains and the conventional comparison are diagnostic. The simultaneous claim concerns the two prespecified headroom endpoints per row. A null gain lower endpoint indicates an unbounded lower limit. Inspect inconsistent brackets and keep unresolved rows.
 - This is a reanalysis. Independent confirmation needs fresh seeds.
 
