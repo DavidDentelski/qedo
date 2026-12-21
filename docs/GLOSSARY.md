@@ -1,0 +1,42 @@
+# QEC Audit glossary
+
+## Reading an audit
+
+| Term | Meaning |
+|---|---|
+| Shot | One simulated trial of the circuit. |
+| Syndrome | The detector readings available to the decoder. Different fault histories can give the same readings. |
+| Logical frame | The complete set of logical bits the decoder predicts. A block fails if any bit is wrong. |
+| Logical error rate (LER) | The probability of a block failure. The observed LER is the number of failures divided by the number of shots. |
+| Relative improvement | The fraction of the current LER a better decoder could remove using the same information. Going from 1% to 0.95% LER is a 5% relative improvement. |
+| Marked failure | A failure counted by the audit's probability rule. The total probability of a mark is at most the optimal LER. A mark cannot tell us whether that particular error was unavoidable. |
+| Unmarked failure | A failure outside the count. In a direct audit, an upper confidence limit on the unmarked fraction of failures bounds possible relative improvement. |
+| Unresolved | The evidence leaves open whether the possible improvement crosses the target. A wide interval can result from observing too few failures. |
+
+## Decoding and auditing
+
+- **Guided Frontier (GF)** searches over fault explanations for the syndrome. Both study configurations use the unmodified public decoder, version 1.0.0.
+- **GF-default** (`--decoder gf`) uses `FrontierDecoder.from_circuit(circuit)` with the upstream defaults.
+- **GF256** (`--decoder gf256`) uses `from_dem` with all detectors targeted, `m_screen=None`, `K=256` and `deltas=(10.0, 15.0)`. The 256 refers to prediction search width. The [example](../examples/public_gf.py) runs both configurations.
+- **Detector error model (DEM)** lists possible fault mechanisms, their probabilities and the detector and logical bits they flip. A **fault path** records which effective faults occurred in one simulated shot.
+- **Audit width** limits how many search states the evaluator retains. The main audit uses a width of 8,192 for both GF configurations. Changing prediction width and changing audit width affect different computations.
+- **Belief propagation (BP)** passes messages between fault and detector variables to estimate likely faults. In the audit these estimates guide which paths to keep. **BP+OSD** also uses ordered statistics decoding to find a correction.
+- **MWPM** stands for minimum-weight perfect matching, a decoder used on the surface-code settings.
+
+## Sharing evidence
+
+**Paired bound.** The main study keeps track of which failures were marked on the same shots. If 98 of 100 failures are marked, the observed unmarked fraction is 2%. The upper confidence limit also accounts for sampling uncertainty. **Separate binomial bounds** instead estimate the failure and mark rates individually before combining them.
+
+A **donor** is a decoder whose failures can trigger an audit. A **trigger** selects a shot for evaluation. The marking rule then decides whether the shot contributes to the count. A **held-out decoder** has no say in selecting those shots.
+
+For example, if GF-default fails a one-bit shot, it triggers an audit in the main study. If the audit marks that failure and GF256 also fails, GF256 can use the mark. If only GF256 fails, it cannot trigger an audit for itself. For multiple logical bits, reuse requires the same shot **and the same wrong frame**. See the [reanalysis rules](REANALYSIS.md#evidence-and-interpretation).
+
+## Codes and noise
+
+- **Nominal distance** describes the code. **Circuit distance** counts the fewest circuit faults that can change the logical answer without firing a detector. The [main settings](../study/plans/main.csv) use nominal distance 5. Circuit distance is 5 for the surface code and 3 for the XYZ color code.
+- **XYZ color code** refers to the color-code circuit that cycles through the X, Y and Z Pauli axes during repeated checks.
+- **BB72** is the 72-data-qubit bivariate bicycle code in the secondary study. Each shot tests a frame of 12 logical bits.
+- **Uniform noise** uses the same nominal probability `p` for the modeled error channels. **Unequal noise** varies the probability by operation. For example, at `p = 0.3%` the [XYZ circuit](../study/circuits/c5_u_3_Z.stim) uses 0.15% after reset and 0.6% before measurement.
+- **Z-biased noise** favors phase flips. The [corresponding XYZ circuit](../study/circuits/c5_z_3_Z.stim) combines reduced depolarizing noise with additional Z errors.
+
+[First audit](QUICKSTART.md) · [Mathematical argument](PROOF.md) · [Benchmark results](../results/README.md)

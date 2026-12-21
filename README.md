@@ -4,13 +4,13 @@
 
 **How much could a better decoder reduce my logical error rate?**
 
-QEC Audit estimates an upper confidence bound on that improvement for a fixed decoder and noisy Stim circuit. It scores the entire logical frame. One wrong bit fails the block.
+QEC Audit puts an upper confidence bound on how much a better decoder could reduce your **logical error rate (LER)** on a fixed noisy Stim circuit. Both decoders must have the same information. One wrong logical bit fails the whole block.
 
 A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative reduction would bring that rate to 0.95%. A wide bound leaves the question open.
 
 **Research beta 0.3.0b1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
 
-[Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Python API](docs/API.md) · [How the audit works](docs/PROOF.md)
+[Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
 
 ## Getting started
 
@@ -24,9 +24,11 @@ source "$HOME/.local/share/qec-audit/0.3.0b1/bin/activate"
 qec-audit demo
 ```
 
-The installer creates an isolated environment and runs the self-test. The demo enumerates all eight fault patterns of a three-bit repetition code. Both public Guided Frontier configurations should report an exact block error rate of **1.8176%**. No private data or cloud account is needed.
+The installer creates an isolated environment and runs the self-test. The demo enumerates all eight fault patterns of a three-bit repetition code. It runs two configurations of unmodified Guided Frontier (GF). **GF-default** uses the public defaults. **GF256** uses a search width of 256. Both should report an exact block error rate of **1.8176%**. No private data or cloud account is needed.
 
 ### Run your first audit
+
+Different faults can produce the same detector readings but require different logical answers. Even the best decoder must sometimes guess wrong. The audit uses simulated fault histories to count a subset of your decoder's failures as **marked**. The probability of a mark is a lower bound on the best possible LER. That lets us bound possible improvement from the fraction of failures left unmarked. A mark says nothing conclusive about whether one particular error could be fixed.
 
 ```bash
 qec-audit run examples/repetition.stim --decoder gf --shots 10000 --seed 17
@@ -60,17 +62,30 @@ Your function receives a binary matrix with one detector row per shot. Return an
 
 ## What is being measured?
 
-The built-in `gf` uses [Guided Frontier v1.0.0](https://gitlab.inria.fr/leverrie/guided-frontier) with its public defaults. `gf256` is a second public configuration. Both run in an isolated process, without access through the prediction interface to simulated faults, logical answers or audit uniforms. Every nonconverged shot gets a zero frame and is reported. A separate instrumented evaluator audits failures.
+The commands `--decoder gf` and `--decoder gf256` run [Guided Frontier v1.0.0](https://gitlab.inria.fr/leverrie/guided-frontier) in an isolated process. The prediction interface supplies the circuit, basis when applicable, and detector readings. A separate evaluator uses the fault histories, true logical answers and random numbers for marking. Every nonconverged shot gets a zero frame and is reported. The [engineering review](docs/ENGINEERING_REVIEW.md) describes the two components and their limits.
 
 The default one-sided confidence is 95% for one fixed evaluation. Select the decoder, circuit, width, shot count and confidence allocation in advance. Use fresh data for confirmation after tuning. Zero failures leave the relative improvement unresolved. The current implementation supports compatible Stim detector error models with 1–12 logical observables. A direct audit needs simulated fault histories. Hardware syndromes alone are insufficient.
 
 ## Results on archived trials
 
-Across 18 main settings, the paired audit put the upper limit on relative LER reduction below 5% in **18/18 for GF256** and **12/18 for GF-default**. Separate binomial bounds passed in **0/18** for each decoder with the same trials and confidence allocation. On the 12-logical-qubit BB72 code both settings remain unresolved for both decoders.
+The 18 main settings all used **nominal code distance 5**. The nine surface-code settings had circuit distance 5. The nine XYZ color-code settings had **circuit distance 3**. The [glossary](docs/GLOSSARY.md#codes-and-noise) explains the distinction.
+
+How often did the upper bound on possible relative LER reduction fall below 5%? Both methods used the same trials and confidence allocation.
+
+| Public decoder | Paired bound | Separate binomial bounds |
+|---|---:|---:|
+| GF256 | **18/18** | 0/18 |
+| GF-default | **12/18** | 0/18 |
+
+Pairing uses the fact that every marked shot counted for a decoder is also one of its failures. The separate method bounds the failure rate from above and the mark rate from below, discarding information about that overlap.
+
+**At nominal distances 7 and 9 and on BB72**, neither configuration met the 5% target. Of those 16 comparisons, 15 were unresolved, including both configurations on both BB72 settings. On Superdense d7, switching from GF-default to GF256 gave a **13.18% lower confidence bound** on relative LER reduction.
 
 ![Paired and separate upper bounds for public GF on the same trials](results/main-bounds.png)
 
-The [29-setting reanalysis](results/README.md) covers 6,438,000 archived draws. Recalculate all 160 rows with `python results/reproduce.py --check` after installation. The [archive guide](docs/REANALYSIS.md) covers full replay for archive owners. Independent confirmation requires fresh seeds.
+The [29-setting reanalysis](results/README.md) covers 6,438,000 archived draws. The study split its 5% error budget across two endpoints for each of 160 comparisons.
+
+**What you can check.** After installation, run `python results/reproduce.py --check` to verify all 160 rows from published aggregate counts. The [shot-level replay](docs/REANALYSIS.md) requires private checkpoints. Independent confirmation would require fresh trials with a plan fixed in advance.
 
 ## Author and citation
 

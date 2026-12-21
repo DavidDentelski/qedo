@@ -20,6 +20,8 @@ Already installed? Open a terminal in the repository or extracted kit, then run 
 
 The demo enumerates eight possible error patterns. Majority decoding fails when at least two bits flip. Its exact logical error rate is `3 × 0.08² × 0.92 + 0.08³ = 1.8176%`. Each pattern is weighted by its probability. Four failing patterns out of eight do not give a 50% logical error rate.
 
+The audit calls a failure **marked** when it contributes to a statistical lower bound on the best possible error rate. The fewer failures left unmarked, the tighter the direct bound can be. The [three-bit example in the proof](PROOF.md#why-even-the-best-decoder-can-fail) explains why some errors are inevitable.
+
 The demo then gives a **separate example** of inference on independent trials. If an audit marks all 66 observed failures in a fixed sample, the one-sided 95% upper limit on relative improvement is about 4.44%. The enumeration itself is deterministic.
 
 ```bash
@@ -52,7 +54,7 @@ A mark is part of an aggregate statistical argument. It cannot identify an indiv
 python examples/public_gf.py
 ```
 
-This sends the four possible detector rows to the two pinned public decoders. Each should return frames `[0, 0, 1, 0]`. Use `--decoder gf256` on the run command to audit the smaller configuration. The audit width is independent of the prediction setting.
+This sends the four possible detector rows to two configurations of [Guided Frontier (GF)](GLOSSARY.md#decoding-and-auditing). GF-default uses the public defaults. GF256 uses a prediction search width of 256. Each should return frames `[0, 0, 1, 0]`. Use `--decoder gf256` on the run command to try GF256. The audit width is independent of the prediction setting.
 
 ## 3. Try a custom decoder
 

@@ -1,29 +1,34 @@
-# Engineering review · 21 December 2026
+# Engineering review for QEC Audit 0.3.0b1
 
-## Release decision
+QEC Audit is a research beta for simulated circuits. It asks how much a better decoder could reduce block error given the same detector readings and other allowed information. A direct audit needs a simulated fault history for each trial. Hardware syndromes alone are insufficient.
 
-Build a local alpha for researchers using Linux x86-64 or WSL. Keep the research checkout, locked outcomes, historical claims and study plans separate. The product measures the benefit still possible for one fixed logical frame decision rule on a specified Stim noise model. It cannot certify arbitrary hardware logs.
+## What each component sees
 
-## Findings and changes
-
-| Area | Research checkout | Local package design |
+| Component | Inputs | Responsibility |
 |---|---|---|
-| Installation | Scorer wheel includes public pilot inputs and private answers. The actual audit requires a second build and changes the working directory. | Compile the patched native engine as a private extension. Include its source and notices. Exclude study data, evaluation seeds, paths and binaries from source control. |
-| Scientific integrity | Marker membership, mass accumulation and random counting have separate roles. Several invariants depend on Python assertions. | Fail closed under optimized Python, validate model columns and frame dimensions, use independent random streams, expose a fixed-size one-sided limit. Keep passive membership checks. |
-| Performance | Per-shot Python calls, repeated syndromes, duplicate computation of allocation weights and setup per batch. | Keep models in memory, use an isolated public decoder for every syndrome row, price mass once, use the accelerated native path with reference fallback. Verify mark parity before comparing timings. |
-| Usability | Generic GF prototype, bespoke scripts, external decoders need manual wiring. | One CLI and Python entry point, batched predictions, frozen input evaluation, explicit public and evaluator files. |
-| Reproducibility | Research runner has manifests and checkpointing. Original pilot API assumes an installed data tree. | Record immutable input identities and atomic batches. Require an explicit versioned reference directory and reject legacy artifacts. |
-| Portability | Vendor and research code use C++17, SSE4.2, POPCNT and extended precision. | Validate on the available WSL host first. Avoid unsafe fast-math. No native Windows or macOS compatibility claim. |
-| Licensing | AGPL-3.0-only audit and Inria Guided Frontier with local adaptations. | Preserve notices, attribution and corresponding source. Confirm authorship, redistribution and release metadata with the maintainers before publication. |
+| Public Guided Frontier predictor | Circuit, basis when applicable and complete syndrome rows | Predict one logical frame per shot in input order. Report convergence and return the zero frame on nonconvergence. |
+| Audit evaluator | Simulated fault paths, true frames, predictions and independent random numbers | Check the circuit model and decide which failures count towards the statistical bound. |
+| Scorer | Aligned frames, audit evidence and a confidence allocation | Compute block error rates and bounds on potential improvement. |
 
-## Release checks
+The two built-in predictors, [GF-default and GF256](GLOSSARY.md#decoding-and-auditing), run in a separate process using Anthony Leverrier's **unmodified Guided Frontier v1.0.0**. The worker checks the installed source against the [pinned release](../src/qec_audit/gf-v1.json). It processes each syndrome as a single row.
 
-1. Test both public constructors and refuse legacy scorer data.
-2. Check exact small-model path mass, labels and counting budgets, including multiple logical observables. Use saved toric inputs for any later public GF timing checks. Reference and accelerated implementations must agree on the validation fixtures.
-3. Install from source and from the built wheel in clean environments. Exercise both interfaces, checkpoints, prediction validation, and benchmark privacy boundaries.
-4. Report native build requirements and measured end-to-end costs with setup and audit clearly distinguished. Do not infer speedups for other codes.
-5. Keep publication, remote infrastructure and additional scientific campaigns outside this local release.
+The evaluator includes code adapted from **Guided Frontier 1.1.2+bb12** for model compilation, path tracking and probability calculations. It never generates the study's predictions. The [project notice](../NOTICE) records upstream authorship, changes and the separate attribution for the [QArena BB72 circuits](../third_party/qarena/README.md).
 
-## Research boundary
+Use in-process Python callbacks only for trusted code. To work with an external decoder author, follow the [panel workflow](PANELS.md) and share only the public inputs. Keep evaluator records and seeds private during scoring.
 
-The underlying proof is a real-arithmetic argument. Floating point guards and exhaustive tests give numerical evidence. Independent review of the proof, native arithmetic, model equivalence and downstream claims is still advisable. Results from a tuned width or decoder on reused inputs are exploratory. A fixed decision rule, independent data and a declared error budget are needed for new confirmation.
+## What you can verify
+
+| Question | How to check |
+|---|---|
+| Does the installation work? | Follow the [installation guide](INSTALL.md), then run `qec-audit demo`. The three-bit example enumerates all eight fault patterns and has exact LER 1.8176%. |
+| How is the implementation tested? | The [validation notes](VALIDATION.md) cover small-model probabilities, reference and accelerated computations, frame order, predictor isolation and checkpoint checks. See [contributing](../CONTRIBUTING.md) for test commands. |
+| Can I recompute the published intervals? | Run `python results/reproduce.py --check` from the repository root. It checks published counts, interval calculations and the generated summary for all 160 rows. |
+| Can I regenerate the archived predictions and marks? | The [full replay](REANALYSIS.md) requires private shot-level checkpoints. The repository includes circuit definitions and aggregate results. |
+
+## Scope and limits
+
+- **Platform.** The supported setup uses Python 3.12 on Linux x86-64, including Ubuntu on WSL2. A source build needs C++17, SSE4.2 and POPCNT. See the [installation requirements](INSTALL.md).
+- **Model.** The package accepts compatible Stim detector error models with 1–12 logical observables. One wrong bit fails a block. A change in noise, circuit or available decoder information can change the bound.
+- **Numerics.** The [mathematical argument](PROOF.md) assumes real arithmetic. The implementation uses extended precision, numerical guards and small examples with exact answers. Rounding errors have no formal guarantee.
+- **Statistical scope.** The [29-setting study](../results/README.md) reanalyzes archived trials. Independent confirmation requires fixing the decoder, circuit, sample size, audit settings and confidence allocation before drawing fresh trials.
+- **Timing.** The study reports decoder and evaluator costs separately. The [timing table](../results/timing.csv) includes measurements from different machines. Compare costs across machines cautiously.

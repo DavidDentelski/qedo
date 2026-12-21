@@ -4,6 +4,8 @@ These scripts are for the local archive owner. The wheel, examples and ordinary 
 
 ## Scope
 
+The [main grid](../study/plans/main.csv) has nine surface-code settings and nine XYZ color-code settings. Both codes have nominal distance 5. Their circuit distances are 5 and 3, respectively. See the [glossary](GLOSSARY.md) for the noise models and the roles of donors, triggers and held-out decoders.
+
 | Settings | Draws | Archived public comparison |
 |---|---:|---|
 | Main surface and XYZ color | 6,130,000 | GF256 |

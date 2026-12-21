@@ -2,13 +2,32 @@
 
 20 December 2026 · Exploratory study
 
+## Why even the best decoder can fail
+
+In the [three-bit example](../examples/repetition.stim), the detectors report whether neighboring bits disagree. Flipping only the first bit (`100`) and flipping the last two (`011`) both produce detector readings `10`. The correct logical answers are opposite. A decoder that sees only those readings must give the same answer in both cases. Even the best choice loses the probability of the less likely pattern.
+
+The audit looks for this ambiguity without enumerating every fault pattern. It **marks** some failures using a rule whose total probability cannot exceed the best achievable error rate. Since marks occur only on failures, we can bound possible improvement by asking a single question. **Among the decoder's failures, what fraction remains unmarked?** This is a statement about error rates across many shots. An individual mark cannot establish that a particular mistake was unavoidable.
+
+The [glossary](GLOSSARY.md) explains the decoder names and audit terms. The [walkthrough](QUICKSTART.md) shows how the observed counts become a confidence limit.
+
 ## What the bound means
 
-Fix the circuit, channel, distribution of bases, revealed information and loss. Let S be the detectors together with the basis, Y the observable frame, g the reference decision and R its block error probability. A wrong bit anywhere in the frame loses the block. R* is the minimum such error probability over all decisions using S. In a memory with 12 simultaneous observables this is a decision among 4,096 frames. We measure one logical basis per draw.
+Fix the circuit, noise model, distribution of bases, information available to the decoder and loss. We measure one logical basis per draw.
 
-Write C for the event that a failure enters the audit count. The construction below gives P(C) ≤ R*. For R > 0 the maximal further relative reduction obeys
+| Symbol | Meaning |
+|---|---|
+| S | The detector readings and basis supplied to the decoder |
+| Y | The true logical frame |
+| g(S) | The reference decoder's predicted frame |
+| R | The probability that g(S) differs from Y in at least one bit |
+| R* | The smallest possible block error probability among all decisions using S |
+| C | The event that the audit marks a failure |
 
-    H = 1 − R*/R ≤ 1 − P(C)/R = P(uncounted | failure) = q.
+With 12 simultaneous observables, the decoder chooses among 4,096 frames. The construction below gives P(C) ≤ R*. For R > 0 the maximal further relative reduction obeys
+
+    H = 1 − R*/R ≤ 1 − P(C)/R = P(unmarked | failure) = q.
+
+For a fixed number of independent shots, condition on the number of failures. In a direct audit the unmarked count then has a binomial distribution with probability q. A one-sided upper confidence limit for q also bounds H. With zero failures the relative bound is unresolved.
 
 An upper limit of 5% means an optimal decoder could remove at most 5% of the reference's remaining block errors, subject to sampling coverage. This compares the population error rates of decision rules. Individual errors have no certified status. A loose upper limit gives no positive lower bound on how much improvement is achievable.
 
@@ -16,7 +35,15 @@ The absolute lower bound on R* transfers across decoders for this observation mo
 
 ## Proof and implementation
 
-At fixed s write p_j = P(S=s,Y=j). Then B(p) = sum p_j − max p_j is the optimal loss contribution. Each of two deterministic GF sweeps retains sets of effective fault paths A_dj, with mass m_dj under the joint DEM. A passive marker tells us whether the sampled path survived. Its value never enters the likelihood, pruning or decoder. The search may be approximate. The retained probability computation must sum genuine retained paths. BP only guides pruning. Every mass used in a ratio has the same normalization on the two sides.
+### Find competing explanations
+
+At fixed s write p_j = P(S=s,Y=j). Then B(p) = sum p_j − max p_j is the optimal loss contribution. This is the probability left over after choosing the most likely frame for these readings.
+
+The evaluator runs two deterministic Guided Frontier (GF) sweeps. Each retains sets of effective fault paths A_dj, with mass m_dj under the joint detector error model (DEM). A passive marker records whether the sampled path survived the search. Its value never enters the likelihood, pruning or decoder. This intermediate record is distinct from the final decision to mark a failure.
+
+The search may be approximate. The retained probability computation must sum genuine retained paths. Belief propagation (BP) only guides pruning. Every mass used in a ratio has the same normalization on the two sides.
+
+### Allocate probability to failures
 
 Let a_j = max_d m_dj and b be a maximizer of a. Ignore y = g. For possible error y, use k = g if y = b, else k = b. Allocate a_k to the two sets for y, larger first, up to weight one per set. For the path e the first count probability is the maximum of the two weights multiplied by their respective membership indicators. Its mass is bounded by h = sum_d w_d m_dy ≤ a_k, even with overlap. We subtract small numerical cushions, skip tiny denominators and use the same independent uniform for both stages.
 
@@ -34,5 +61,11 @@ In real arithmetic these inequalities are exact. The native implementation uses 
 
 The same audit acts on a full, undecomposed Stim detector error model. Duplicate detector and logical signatures are combined by odd parity. The main sweeps use 8,192 states, window 16, guide beta 0.40 and no fast exits. The three region searches use window 18 with the same beta. A deterministic representative for each found frame comes from the same primary search configuration. Two regions start with the symmetric difference of representative supports, the third starts with their union. Add column pairs with the same combined detector and frame signature as one or two starting columns. Include the 480, 1,024 and 320 largest-ranked BP candidates, respectively. The corresponding widths are 16,384, 32,768 and 16,384. Actual sets may be larger. BP uses 16 iterations with incoming-message damping. If either representative is unavailable all three regions use the BP candidates alone.
 
-This common missing-pair convention was standardized during exploration. In the earlier BB72 study a lone witness could seed the region. Three missing-pair BB72 cases with unused capacity were recalculated and all three remained uncounted. The other eligible historical BB72 cases reuse the compatible saved grouped calculations. Earlier Gross primary traces at width 4,096 were replaced by width 8,192 on the same three p = 0.5% failures. The archived color comparison uses the original 8,192-state traces, previously a sensitivity analysis. There is no new leaderboard run. A syndrome with no retained mass is handled conservatively. No sampled marker, true frame, or counting uniform is provided to the decoder.
+A syndrome with no retained mass is handled conservatively. No sampled marker, true frame, or counting uniform is provided to the decoder.
+
+### Historical experiments
+
+The following details concern earlier exploratory runs. The [public GF reanalysis](REANALYSIS.md) describes the 29 reported settings and excludes Gross.
+
+The missing-pair convention was standardized during exploration. In the earlier BB72 study a lone witness could seed the region. Three missing-pair BB72 cases with unused capacity were recalculated and all three remained uncounted. The other eligible historical BB72 cases reused the compatible saved grouped calculations. Earlier Gross primary traces at width 4,096 were replaced by width 8,192 on the same three p = 0.5% failures. The archived color comparison used the original 8,192-state traces, previously a sensitivity analysis.
 
