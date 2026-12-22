@@ -16,6 +16,24 @@ keywords:
   - logical error rate
   - statistical inference
 references:
+  - type: article
+    title: "Guided Frontier: Using BP to Guide Dynamic-Programming Decoding of Quantum LDPC Codes"
+    authors:
+      - family-names: "Leverrier"
+        given-names: "Anthony"
+    year: 2026
+    doi: "10.48550/arXiv.2612.15295"
+    url: "https://arxiv.org/abs/2612.15295"
+  - type: article
+    title: "Approximating optimal decoding of quantum LDPC codes with narrow frontiers"
+    authors:
+      - family-names: "Leverrier"
+        given-names: "Anthony"
+      - family-names: "Urbanke"
+        given-names: "Rüdiger"
+    year: 2026
+    doi: "10.48550/arXiv.2606.20513"
+    url: "https://arxiv.org/abs/2606.20513"
   - type: software
     title: "Guided Frontier"
     authors:

@@ -115,7 +115,7 @@ The [29-setting reanalysis](results/README.md) covers 6,438,000 archived draws. 
 
 **David Dentelski** · [ORCID 0000-0003-1845-4783](https://orcid.org/0000-0003-1845-4783) · [Daviddentelski@gmail.com](mailto:Daviddentelski@gmail.com)
 
-Please cite [QEDO](CITATION.cff) and the decoders you use. Anthony Leverrier (Inria, COSMIQ) developed Guided Frontier. [NOTICE](NOTICE) describes the adaptations to the audit evaluator and lists upstream credits.
+Please cite [QEDO](CITATION.cff) and the decoders you use. Anthony Leverrier (Inria, COSMIQ) developed Guided Frontier ([Leverrier 2026](https://arxiv.org/abs/2612.15295)), which builds on the Frontier decoder ([Leverrier and Urbanke 2026](https://arxiv.org/abs/2606.20513)). QEDO uses it in two ways: unmodified, as the GF-default and GF-all decoders, and adapted, as the audit's search for competing fault explanations. The audit relies on a property of Guided Frontier: retained fault patterns keep their exact probabilities, so their sums are lower bounds on the true class probabilities. If you use the audit, please also cite the Guided Frontier paper. [NOTICE](NOTICE) describes the adaptations to the audit evaluator and lists upstream credits. The [proof](docs/PROOF.md#credits-and-precedents) lists precedents for the bound itself.
 
 The four [BB72 circuits](third_party/qarena/README.md) are adapted from QArena and retain their [Apache 2.0 license](third_party/qarena/LICENSE). QEDO generated the reported trials independently.
 
