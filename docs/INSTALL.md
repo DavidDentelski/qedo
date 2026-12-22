@@ -4,13 +4,14 @@ Use Linux x86-64 or Ubuntu on WSL2. Both installers require Python 3.12 with ven
 
 ## Which name should I use?
 
-All three names refer to the same project. The installer below sets up both the command and the Python library.
+QEDO was called QEC Audit until version 0.4.0b1. The installer below sets up both the command and the Python library. The old command `qec-audit` and `import qec_audit` still work.
 
 | Where | Name | Example after installation |
 |---|---|---|
-| GitHub repository and terminal command | `qec-audit` | `qec-audit demo` |
-| Installed Python distribution | `qec-decoder-audit` | `python -m pip show qec-decoder-audit` |
-| Python import | `qec_audit` | `import qec_audit as qa` |
+| GitHub repository | `qec-audit` | `git clone https://github.com/DavidDentelski/qec-audit.git` |
+| Terminal command | `qedo` | `qedo demo` |
+| Installed Python distribution | `qedo` | `python -m pip show qedo` |
+| Python import | `qedo` | `import qedo as qa` |
 
 ## From a checkout
 
@@ -38,23 +39,23 @@ Extract the entire kit and run `bash install.sh` in its top-level directory. Thi
 ## Run and verify
 
 ```bash
-source "$HOME/.local/share/qec-audit/0.3.0b1/bin/activate"
-qec-audit --version
-qec-audit self-test
-qec-audit demo
+source "$HOME/.local/share/qedo/0.4.0b1/bin/activate"
+qedo --version
+qedo self-test
+qedo demo
 ```
 
-The first command activates the environment for this terminal only. See the [tutorial](QUICKSTART.md) for expected results. For a default Ubuntu installation the PowerShell shortcut is `./tools/qec-audit.ps1 demo` from the checkout or `./qec-audit.ps1 demo` from the extracted kit.
+The first command activates the environment for this terminal only. See the [tutorial](QUICKSTART.md) for expected results. For a default Ubuntu installation the PowerShell shortcut is `./tools/qedo.ps1 demo` from the checkout or `./qedo.ps1 demo` from the extracted kit.
 
 ## Troubleshooting
 
 | Symptom | Action |
 |---|---|
 | Python 3.12 missing from PATH | Set `PYTHON=/absolute/path/to/python3.12` before `bash install.sh`. |
-| Destination already exists | Activate it or use a new path, e.g. `QEC_AUDIT_ENV="$HOME/.venvs/qa2" bash install.sh`. |
+| Destination already exists | Activate it or use a new path, e.g. `QEDO_ENV="$HOME/.venvs/qa2" bash install.sh`. |
 | Missing Python headers or C++ compiler | Install development packages or use the offline kit. |
 | A system library is too old | Build from source on the target host. |
-| Public decoder verification failed | Check `QEC_GF_PYTHON` and ensure that the selected environment has the pinned wheel. |
+| Public decoder verification failed | Check `QEDO_GF_PYTHON` and ensure that the selected environment has the pinned wheel. |
 | A panel fails permission checks | Keep checkpoints under the owner's Linux home directory with mode 0700. |
 | No reference files installed | `demo` and `run` work from a clean installation. Scoring a saved study requires the private report. |
 

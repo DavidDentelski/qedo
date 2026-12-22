@@ -7,11 +7,11 @@ import sys
 import numpy as np
 import pytest
 from scipy.stats import beta
-import qec_audit as qa
-from qec_audit import _engine, _public_worker
-from qec_audit.api import SCHEMA, DEFAULT, ALT, compare, check_reference
-from qec_audit.public import PIN
-from qec_audit._storage import file_hash
+import qedo as qa
+from qedo import _engine, _public_worker
+from qedo.api import SCHEMA, DEFAULT, ALT, compare, check_reference
+from qedo.public import PIN
+from qedo._storage import file_hash
 
 ROOT = Path(__file__).resolve().parents[1]
 CIRCUIT = ROOT / "examples/repetition.stim"
@@ -117,12 +117,12 @@ def test_comparison():
 
 
 def test_catalog(monkeypatch, tmp_path):
-    monkeypatch.delenv("QEC_AUDIT_REFERENCES", raising=False)
-    monkeypatch.setenv("QEC_AUDIT_PILOT", str(tmp_path))
+    monkeypatch.delenv("QEDO_REFERENCES", raising=False)
+    monkeypatch.setenv("QEDO_PILOT", str(tmp_path))
     with pytest.raises(ValueError, match="Legacy"):
         qa.cases()
-    monkeypatch.delenv("QEC_AUDIT_PILOT")
-    monkeypatch.setenv("QEC_AUDIT_REFERENCES", str(tmp_path))
+    monkeypatch.delenv("QEDO_PILOT")
+    monkeypatch.setenv("QEDO_REFERENCES", str(tmp_path))
     for area in ("private", "public"):
         (tmp_path / area).mkdir()
     path = tmp_path / "private/key.npz"

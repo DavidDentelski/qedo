@@ -12,13 +12,13 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 from check_dist import verify
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "QEC-Audit-0.3.0b1"
+NAME = "QEDO-0.4.0b1"
 
 
 def bundle(dist, deps, destination):
     verify(dist)
-    (binary,) = dist.glob("qec_decoder_audit-*.whl")
-    (source,) = dist.glob("qec_decoder_audit-*.tar.gz")
+    (binary,) = dist.glob("qedo-*.whl")
+    (source,) = dist.glob("qedo-*.tar.gz")
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / NAME
         wheels = root / "wheels"
@@ -32,14 +32,14 @@ def bundle(dist, deps, destination):
         with ZipFile(gf) as wheel:
             import json
 
-            pin = json.loads((ROOT / "src/qec_audit/gf-v1.json").read_text())
+            pin = json.loads((ROOT / "src/qedo/gf-v1.json").read_text())
             for name, h in pin["source"].items():
                 if sha256(wheel.read("guided_frontier/" + name)).hexdigest() != h:
                     raise ValueError("Unexpected Guided Frontier source")
         for f in deps.glob("*.whl"):
             if f.name.startswith("guided_frontier-") and f != gf:
                 raise ValueError("Duplicate Guided Frontier dependency")
-            if f.name.startswith("qec_decoder_audit-"):
+            if f.name.startswith("qedo-"):
                 raise ValueError("Supply third-party dependency wheels only.")
             copyfile(f, wheels / f.name)
         for folder in ("docs", "examples"):
@@ -57,7 +57,7 @@ def bundle(dist, deps, destination):
             "CITATION.cff",
             "NOTICE",
             "LICENSE",
-            "tools/qec-audit.ps1",
+            "tools/qedo.ps1",
             "tools/START_HERE.md",
         ):
             copyfile(ROOT / name, root / Path(name).name)
@@ -72,7 +72,7 @@ def bundle(dist, deps, destination):
             "results/secondary-bounds.png",
             "tools/README.md",
             "tools/verified-wheels.txt",
-            "tools/qec-audit.ps1",
+            "tools/qedo.ps1",
             "third_party/NOTICE",
             "third_party/LICENSE",
             "third_party/CITATION.cff",

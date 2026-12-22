@@ -18,7 +18,7 @@ The script checks every raw file against its digest, reconstructs the audit trig
 
 ## Verify all rows
 
-After [installing QEC Audit](../docs/INSTALL.md), use the following commands. The first reproduces all 108 rows and the results page. The second also regenerates every fault path, syndrome, frame label and audit uniform and checks all 21,940 input batches against their saved digests.
+After [installing QEDO](../docs/INSTALL.md), use the following commands. The first reproduces all 108 rows and the results page. The second also regenerates every fault path, syndrome, frame label and audit uniform and checks all 21,940 input batches against their saved digests.
 
 ```bash
 python confirmation/verify.py
@@ -30,7 +30,7 @@ python confirmation/verify.py --inputs --workers 4
 The [plan](plan.json) fixes the new seeds, 27 circuit hashes, settings, decoder panel and confidence allocations. The [run record](run.json) binds the plan and runner by the SHA-256 digest of their concatenated bytes. The smoke test uses an unrelated seed and separate output. The fresh trials were generated on Linux x86-64 using Python 3.12. The published seeds allow anyone to reconstruct the inputs.
 
 - XYZ color uses the Z basis. The surface code selects X or Z uniformly per shot. Each setting has separate random streams for basis selection, faults and audit uniforms, indexed by batch.
-- Both predictions use unmodified Guided Frontier v1.0.0 in an isolated process. A nonconverged prediction gets frame zero. A separate QEC Audit evaluator performs the audit with primary width 8,192.
+- Both predictions use unmodified Guided Frontier v1.0.0 in an isolated process. A nonconverged prediction gets frame zero. A separate QEDO evaluator performs the audit with primary width 8,192.
 - GF-default, Tesseract, BP+OSD-4 and both applicable matching decoders trigger audits on their failures. GF-all and BP+OSD-0 are held out. The data files and generated tables label GF-all as `GF256`. For these one-bit shots, every wrong prediction on the same shot has the same frame. A decoder receives a mark only if it failed and the shot was marked.
 - Each improvement endpoint receives a tail probability of `0.05 / 216` across 108 comparisons. The columns prefixed with `archive_` repeat calculations on these fresh shots using `0.05 / 320` for comparison with the original study. Separate binomial bounds are diagnostic. The target is a strict upper bound below 5% relative LER reduction.
 
@@ -67,7 +67,7 @@ python confirmation/verify.py --sample 2 --sample-seed 73129 --workers 4
 
 The verifier prints the zero-based batch IDs before starting. Within each setting it ranks batches by SHA-256 of the ASCII string `seed:setting:batch` and takes the requested number without replacement. The selection seed only chooses batches. The simulation seeds and published data stay fixed. Use `--spot` instead for the first batch of every setting.
 
-For decoder execution, install the extra packages listed in [plan.json](plan.json) in the activated audit environment. The Tesseract version is a development build. To check the first batch of every setting, add `--spot` to the input verification command. To repeat the entire study, choose a new local output folder with enough space. This is a substantial CPU job.
+For decoder execution, install the extra packages listed in [plan.json](plan.json) in the activated audit environment. The frozen runner checks those exact versions, including `qec-decoder-audit==0.3.0b1`, the package's name before it became QEDO. Rerunning the decoders therefore needs that release, from commit `e8bd7e0`. Verifying the published outputs works with the current package. The Tesseract version is a development build. To check the first batch of every setting, add `--spot` to the input verification command. To repeat the entire study, choose a new local output folder with enough space. This is a substantial CPU job.
 
 ```bash
 python -m pip install pymatching==2.4.0 ldpc==2.4.1 sinter==1.16.0 tesseract-decoder==0.1.1.dev20261214041958

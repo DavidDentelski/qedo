@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-import qec_audit as qa
-from qec_audit.__main__ import main
+import qedo as qa
+from qedo.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,10 +20,10 @@ def example(name):
 
 
 def test_demo_without_private_files(monkeypatch, capsys, tmp_path):
-    for key in ("QEC_AUDIT_PILOT", "QEC_AUDIT_REFERENCES"):
+    for key in ("QEDO_PILOT", "QEDO_REFERENCES"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["qec-audit", "demo"])
+    monkeypatch.setattr(sys, "argv", ["qedo", "demo"])
     main()
     out = capsys.readouterr().out
     assert out.count("1.8176%") == 2 and out.count("4/4") == 2 and "4.44%" in out

@@ -3,7 +3,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import qec_audit as qa
+import qedo as qa
 
 
 def compare(panel):

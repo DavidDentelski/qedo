@@ -1,14 +1,32 @@
-"""Fixed-sample evaluation of quantum error correction decoders."""
+"""Former name of QEDO. `import qec_audit` returns the qedo package.
 
-if not __debug__:
-    raise RuntimeError("QEC Audit requires Python assertions. Remove -O and PYTHONOPTIMIZE.")
-from .api import Scorer, cases, inputs, circuit, from_counts
-from .public import PublicGF
+Submodules resolve to the same module objects as their qedo counterparts, so
+`from qec_audit._model import Model` and `qedo._model.Model` are one class.
+"""
 
-__version__ = "0.3.0b1"
-__all__ = ["PublicGF", "Scorer", "cases", "inputs", "circuit", "from_counts"]
-from .runner import Auditor, audit
-from .panel import build, evaluate, predict
-from ._result import Result, upper_bound
+import importlib
+import importlib.abc
+import importlib.util
+import sys
 
-__all__ += ["Auditor", "audit", "build", "evaluate", "predict", "Result", "upper_bound"]
+import qedo as _qedo
+
+
+class _Alias(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    def find_spec(self, name, path=None, target=None):
+        if name.startswith("qec_audit."):
+            return importlib.util.spec_from_loader(name, self)
+        return None
+
+    def create_module(self, spec):
+        module = importlib.import_module("qedo" + spec.name[len("qec_audit"):])
+        self._spec = module.__spec__
+        return module
+
+    def exec_module(self, module):
+        module.__spec__ = self._spec  # keep the qedo spec on the shared module
+
+
+if not any(isinstance(f, _Alias) for f in sys.meta_path):
+    sys.meta_path.insert(0, _Alias())
+sys.modules[__name__] = _qedo

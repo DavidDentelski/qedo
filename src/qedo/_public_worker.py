@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 def identify():
-    if not sys.flags.isolated or any(n.startswith("qec_audit") for n in sys.modules):
+    if not sys.flags.isolated or any(n.startswith(("qedo", "qec_audit")) for n in sys.modules):
         raise RuntimeError("Public prediction requires a clean isolated process")
     pin = json.loads(Path(__file__).with_name("gf-v1.json").read_bytes())
     dist = md.distribution("guided-frontier")
@@ -48,7 +48,7 @@ def identify():
         or Path(_native.__file__).resolve() != path
     ):
         raise RuntimeError("Shadowed public decoder")
-    if any(n.startswith("qec_audit") for n in sys.modules):
+    if any(n.startswith(("qedo", "qec_audit")) for n in sys.modules):
         raise RuntimeError("Evaluator leaked into predictor")
     return gf.FrontierDecoder, dict(
         numpy=md.version("numpy"),

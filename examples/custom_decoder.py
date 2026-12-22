@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-import qec_audit as qa
+import qedo as qa
 
 
 def majority(syndromes):

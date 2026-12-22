@@ -8,8 +8,8 @@ from zipfile import ZipFile
 
 
 def verify(dist):
-    (source,) = dist.glob("qec_decoder_audit-*.tar.gz")
-    (wheel,) = dist.glob("qec_decoder_audit-*.whl")
+    (source,) = dist.glob("qedo-*.tar.gz")
+    (wheel,) = dist.glob("qedo-*.whl")
 
     def check(names):
         for name in names:
@@ -45,7 +45,7 @@ def verify(dist):
             "third_party/qarena/NOTICE",
             "third_party/qarena/README.md",
             "native/guided_v2_core.hpp",
-            "src/qec_audit/runner.py",
+            "src/qedo/runner.py",
             "docs/PROOF.md",
             "tests/test_release.py",
             "examples/repetition.stim",
@@ -63,7 +63,7 @@ def verify(dist):
             "results/provenance.json",
             "results/main-bounds.png",
             "results/secondary-bounds.png",
-            "src/qec_audit/gf-v1.json",
+            "src/qedo/gf-v1.json",
             "study/run.py",
             "study/report.py",
             "study/plans/circuits.json",
@@ -85,7 +85,7 @@ def verify(dist):
                 path = "third_party/qarena/" + name
                 (copy,) = [n for n in z.namelist() if n.endswith("/licenses/" + path)]
                 assert z.read(copy) == tar.extractfile(root + path).read(), path
-            assert "qec_audit/gf-v1.json" in z.namelist()
+            assert "qedo/gf-v1.json" in z.namelist()
             assert not any(n.startswith(("guided_frontier/", "study/")) for n in z.namelist())
             for n in z.namelist():
                 if n.endswith((".py", "gf-v1.json")):

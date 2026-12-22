@@ -13,7 +13,7 @@ extra = [] if "clang" in version else ["-fno-ipa-icf"]
 setup(
     ext_modules=[
         Extension(
-            "qec_audit._gf._native",
+            "qedo._gf._native",
             ["native/_guided_frontier_native.cpp"],
             include_dirs=["native"],
             language="c++",

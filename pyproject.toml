@@ -3,10 +3,10 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "qec-decoder-audit"
-version = "0.3.0b1"
+name = "qedo"
+version = "0.4.0b1"
 authors = [{name = "David Dentelski", email = "Daviddentelski@gmail.com"}]
-description = "Bound possible relative improvement in quantum error correction decoders"
+description = "QEDO: Quantum Error-correction Decoder Optimality. Bound how much a better decoder could still reduce logical error"
 requires-python = ">=3.12,<3.13"
 dependencies = ["numpy>=2.0,<3", "scipy>=1.13,<2", "stim>=1.15,<2", "guided-frontier==1.0.0"]
 license = "AGPL-3.0-only"
@@ -23,18 +23,19 @@ study = ["matplotlib>=3.8"]
 test = ["pytest>=8"]
 
 [project.scripts]
-qec-audit = "qec_audit.__main__:main"
+qedo = "qedo.__main__:main"
+qec-audit = "qedo.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["qec_audit*"]
+include = ["qedo*", "qec_audit*"]
 
 [tool.ruff]
 line-length = 96
-extend-exclude = ["src/qec_audit/_gf"]
+extend-exclude = ["src/qedo/_gf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.setuptools.package-data]
-qec_audit = ["gf-v1.json"]
+qedo = ["gf-v1.json"]

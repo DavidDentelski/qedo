@@ -2,10 +2,10 @@
 
 import numpy as np
 import pytest
-from qec_audit import _engine as eng
-from qec_audit import upper_bound
-from qec_audit._model import Model
-from qec_audit._result import counts
+from qedo import _engine as eng
+from qedo import upper_bound
+from qedo._model import Model
+from qedo._result import counts
 from pathlib import Path
 
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Renamed to QEDO (Quantum Error-correction Decoder Optimality), version 0.4.0b1. The package is `qedo`, the command `qedo` and the distribution `qedo`. `import qec_audit`, the `qec-audit` command and the old environment variable names still work. The repository URL is unchanged.
 - Published independent confirmation on the 18 main settings with fresh seeds, shot-level outputs, 108 comparisons and verification scripts.
 - Published a blind toric-code check against the exact optimal error rate, with a re-audit by the public package.
 - Clarified circuit distances, limits of the archived study and the separation between public prediction and evaluation. Added a glossary, a worked proof example and a public engineering review.

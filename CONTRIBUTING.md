@@ -1,4 +1,4 @@
-# Testing QEC Audit
+# Testing QEDO
 
 ## Future confirmation runs
 
@@ -11,7 +11,7 @@ Start with [installation](docs/INSTALL.md), activate the environment, and run th
 ```bash
 python -m pip install pytest build
 python -m pytest -q
-qec-audit self-test
+qedo self-test
 python results/reproduce.py --check
 ```
 
@@ -19,7 +19,7 @@ The tests use fixed examples and synthetic protocol fixtures. They need no AWS a
 
 ## Useful feedback
 
-Try the [tutorial](docs/QUICKSTART.md) and a small circuit you can share. Report the OS, CPU architecture, Python and QEC Audit versions, command, expected behavior and observed output. A minimal public Stim example helps reproduce failures.
+Try the [tutorial](docs/QUICKSTART.md) and a small circuit you can share. Report the OS, CPU architecture, Python and QEDO versions, command, expected behavior and observed output. A minimal public Stim example helps reproduce failures.
 
 Keep private paths, credentials, seeds, raw panels and sensitive circuits out of issues. Only the public input directory belongs with an external decoder. Avoid uploading checkpoints and complete terminal logs.
 

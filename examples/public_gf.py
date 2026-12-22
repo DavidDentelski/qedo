@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import stim
 
-from qec_audit import PublicGF
+from qedo import PublicGF
 
 
 def main():

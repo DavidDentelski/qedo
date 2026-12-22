@@ -1,14 +1,16 @@
-# QEC Audit
+# QEDO
+
+**Quantum Error-correction Decoder Optimality.** Formerly QEC Audit; `import qec_audit` and the `qec-audit` command still work.
 
 [![Linux checks](https://github.com/DavidDentelski/qec-audit/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/DavidDentelski/qec-audit/actions/workflows/tests.yml)
 
 **How much could a better decoder reduce my logical error rate?**
 
-QEC Audit puts an upper confidence bound on how much a better decoder could reduce your **logical error rate (LER)** on a fixed noisy Stim circuit. Both decoders must have the same information. One wrong logical bit fails the whole block.
+QEDO puts an upper confidence bound on how much a better decoder could reduce your **logical error rate (LER)** on a fixed noisy Stim circuit. Both decoders must have the same information. One wrong logical bit fails the whole block.
 
 A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative reduction would bring that rate to 0.95%. A wide bound leaves the question open.
 
-**Research beta 0.3.0b1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
+**Research beta 0.4.0b1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
 
 [Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
 
@@ -20,8 +22,8 @@ Use Linux x86-64 or Ubuntu on WSL2 with Python 3.12, venv, Python development he
 git clone https://github.com/DavidDentelski/qec-audit.git
 cd qec-audit
 bash install.sh
-source "$HOME/.local/share/qec-audit/0.3.0b1/bin/activate"
-qec-audit demo
+source "$HOME/.local/share/qedo/0.4.0b1/bin/activate"
+qedo demo
 ```
 
 The installer creates an isolated environment and runs the self-test. The demo enumerates all eight fault patterns of a three-bit repetition code. It runs two configurations of unmodified Guided Frontier (GF). **GF-default** uses the public defaults. **GF-all** targets all detectors on every circuit, turns off screening and uses a search width of 256. Its identifier in the code, data and command line is `gf256`. Both should report an exact block error rate of **1.8176%**. No private data or cloud account is needed.
@@ -31,7 +33,7 @@ The installer creates an isolated environment and runs the self-test. The demo e
 Different faults can produce the same detector readings but require different logical answers. Even the best decoder must sometimes guess wrong. The audit uses simulated fault histories to count a subset of your decoder's failures as **marked**. The probability of a mark is a lower bound on the best possible LER. That lets us bound possible improvement from the fraction of failures left unmarked. A mark says nothing conclusive about whether one particular error could be fixed.
 
 ```bash
-qec-audit run examples/repetition.stim --decoder gf --shots 10000 --seed 17
+qedo run examples/repetition.stim --decoder gf --shots 10000 --seed 17
 ```
 
 In our test run, 174 of 10,000 shots failed. The audit marked all 174, giving a one-sided 95% upper bound of **1.71% on the possible relative reduction in logical error rate**. The [walkthrough](docs/QUICKSTART.md) explains why the bound stays above zero and how to try your own decoder.
@@ -40,7 +42,7 @@ In our test run, 174 of 10,000 shots failed. The audit marked all 174, giving a 
 
 ```python
 import numpy as np
-import qec_audit as qa
+import qedo as qa
 
 def majority(rows):
     # For the included three-bit repetition circuit only.
@@ -101,9 +103,9 @@ The [29-setting reanalysis](results/README.md) covers 6,438,000 archived draws. 
 
 **David Dentelski** · [ORCID 0000-0003-1845-4783](https://orcid.org/0000-0003-1845-4783) · [Daviddentelski@gmail.com](mailto:Daviddentelski@gmail.com)
 
-Please cite [QEC Audit](CITATION.cff) and the decoders you use. Anthony Leverrier (Inria, COSMIQ) developed Guided Frontier. [NOTICE](NOTICE) describes the adaptations to the audit evaluator and lists upstream credits.
+Please cite [QEDO](CITATION.cff) and the decoders you use. Anthony Leverrier (Inria, COSMIQ) developed Guided Frontier. [NOTICE](NOTICE) describes the adaptations to the audit evaluator and lists upstream credits.
 
-The four [BB72 circuits](third_party/qarena/README.md) are adapted from QArena and retain their [Apache 2.0 license](third_party/qarena/LICENSE). QEC Audit generated the reported trials independently.
+The four [BB72 circuits](third_party/qarena/README.md) are adapted from QArena and retain their [Apache 2.0 license](third_party/qarena/LICENSE). QEDO generated the reported trials independently.
 
 ## Research and feedback
 

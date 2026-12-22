@@ -63,7 +63,7 @@ def command(python=None):
         )
     }
     env["PATH"] = os.defpath
-    exe = python or os.getenv("QEC_GF_PYTHON") or sys.executable
+    exe = python or os.getenv("QEDO_GF_PYTHON") or os.getenv("QEC_GF_PYTHON") or sys.executable
     return [exe, "-I", "-B", str(WORKER)], dict(cwd=tempfile.gettempdir(), env=env, text=True)
 
 
@@ -72,7 +72,7 @@ def identity():
     proc = subprocess.run([*cmd, "--identify"], capture_output=True, **kwargs)
     if proc.returncode:
         raise RuntimeError(
-            "Public GF verification failed. Install the pinned wheel or set QEC_GF_PYTHON. "
+            "Public GF verification failed. Install the pinned wheel or set QEDO_GF_PYTHON. "
             + proc.stderr[-300:]
         )
     return json.loads(proc.stdout)
@@ -113,7 +113,7 @@ class PublicGF:
         response = self.p.stdout.readline()
         if not response:
             raise RuntimeError(
-                "Public prediction failed. Check the pinned guided-frontier installation and QEC_GF_PYTHON."
+                "Public prediction failed. Check the pinned guided-frontier installation and QEDO_GF_PYTHON."
             )
         return json.loads(response)
 

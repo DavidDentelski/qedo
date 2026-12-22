@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import numpy as np
-from qec_audit._gf import FrontierDecoder
+from qedo._gf import FrontierDecoder
 
-from qec_audit._engine import trace, weights
+from qedo._engine import trace, weights
 
 
 def bits(n):

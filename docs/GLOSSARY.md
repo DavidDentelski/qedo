@@ -1,4 +1,4 @@
-# QEC Audit glossary
+# QEDO glossary
 
 ## Reading an audit
 

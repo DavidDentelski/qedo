@@ -3,8 +3,8 @@
 set -euo pipefail
 umask 077
 cd -- "$(dirname -- "$0")"
-version=0.3.0b1
-dest="${QEC_AUDIT_ENV:-$HOME/.local/share/qec-audit/$version}"
+version=0.4.0b1
+dest="${QEDO_ENV:-${QEC_AUDIT_ENV:-$HOME/.local/share/qedo/$version}}"
 py="${PYTHON:-python3.12}"
 if ! command -v "$py" >/dev/null 2>&1; then
     py="$HOME/.local/share/uv/python/cpython-3.12-linux-x86_64-gnu/bin/python3.12"
@@ -17,21 +17,22 @@ for feature in sse4_2 popcnt; do
     grep -qw "$feature" /proc/cpuinfo || { echo "CPU lacks $feature" >&2; exit 2; }
 done
 if [[ -e "$dest" || -L "$dest" ]]; then
-    echo "Destination exists. Choose a fresh QEC_AUDIT_ENV or run $dest/bin/qec-audit self-test." >&2
+    echo "Destination exists. Choose a fresh QEDO_ENV or run $dest/bin/qedo self-test." >&2
     exit 2
 fi
 command -v "${CXX:-c++}" >/dev/null || { echo "Install a C++17 compiler first." >&2; exit 2; }
 pin=d4d8247950ac851d0dce6bf5e6fb6a2a89948f81
 gf="guided-frontier @ git+https://gitlab.inria.fr/leverrie/guided-frontier.git@$pin"
-if [[ -n "${QEC_WHEELHOUSE:-}" ]]; then
-    export PIP_NO_INDEX=1 PIP_FIND_LINKS="$QEC_WHEELHOUSE" PIP_NO_CACHE_DIR=1
+QEDO_WHEELHOUSE="${QEDO_WHEELHOUSE:-${QEC_WHEELHOUSE:-}}"
+if [[ -n "${QEDO_WHEELHOUSE:-}" ]]; then
+    export PIP_NO_INDEX=1 PIP_FIND_LINKS="$QEDO_WHEELHOUSE" PIP_NO_CACHE_DIR=1
     gf='guided-frontier==1.0.0'
 else
     command -v git >/dev/null || { echo "Install Git or use the offline kit." >&2; exit 2; }
 fi
-unset QEC_GF_PYTHON PYTHONPATH
+unset QEDO_GF_PYTHON QEC_GF_PYTHON PYTHONPATH
 "$py" -m venv "$dest"
 "$dest/bin/python" -m pip install --disable-pip-version-check "$gf" '.[matching,study]'
 "$dest/bin/python" -m pip check
-"$dest/bin/qec-audit" self-test
-printf '\nInstalled QEC Audit %s\nRun "%s/bin/qec-audit" demo\n' "$version" "$dest"
+"$dest/bin/qedo" self-test
+printf '\nInstalled QEDO %s\nRun "%s/bin/qedo" demo\n' "$version" "$dest"

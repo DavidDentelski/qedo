@@ -42,4 +42,4 @@ def demo():
         f"If all 66 failures are marked, the one-sided 95% upper bound on relative "
         f"LER reduction is {upper_bound(66, 66):.2%}."
     )
-    print("Run qec-audit run --help to audit a noisy Stim circuit.")
+    print("Run qedo run --help to audit a noisy Stim circuit.")

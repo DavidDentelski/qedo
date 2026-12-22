@@ -9,10 +9,10 @@ import numpy as np
 import pytest
 from scipy.stats import beta
 import stim
-import qec_audit as qa
-from qec_audit import _storage
-from qec_audit._model import labels
-from qec_audit.__main__ import main
+import qedo as qa
+from qedo import _storage
+from qedo._model import labels
+from qedo.__main__ import main
 
 CIRCUIT = Path(__file__).resolve().parents[1] / "examples" / "repetition.stim"
 
@@ -209,7 +209,7 @@ def test_cli(example, tmp_path, monkeypatch, capsys):
     _, _, file = example
 
     def cli(*args):
-        monkeypatch.setattr(sys, "argv", ["qec-audit", *map(str, args)])
+        monkeypatch.setattr(sys, "argv", ["qedo", *map(str, args)])
         main()
         return capsys.readouterr().out
 
@@ -228,6 +228,18 @@ def test_cli(example, tmp_path, monkeypatch, capsys):
 
 def test_optimized_python_fails_closed():
     result = subprocess.run(
-        [sys.executable, "-O", "-c", "import qec_audit"], capture_output=True
+        [sys.executable, "-O", "-c", "import qedo"], capture_output=True
     )
     assert result.returncode != 0 and b"assertions" in result.stderr
+
+
+def test_former_name_aliases_qedo():
+    import qec_audit
+    import qec_audit._model
+    from qec_audit import _storage as old_storage
+
+    assert qec_audit is qa
+    assert qec_audit._model is sys.modules["qedo._model"]
+    assert old_storage is _storage
+    from qec_audit._model import labels as old_labels
+    assert old_labels is labels

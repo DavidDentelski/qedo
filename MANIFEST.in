@@ -8,7 +8,7 @@ recursive-include benchmarks *.py
 recursive-include examples *.py *.stim
 global-exclude *.so *.pyc *.npy *.npz
 
-include src/qec_audit/gf-v1.json
+include src/qedo/gf-v1.json
 recursive-include study *.py *.csv *.stim *.md
 include study/plans/circuits.json study/plans/archived-circuits.json study/plans/replay-circuits.json
 recursive-include tools *.ps1 *.txt *.md

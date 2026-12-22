@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import stim
 
-import qec_audit as qa
-from qec_audit.public import exact_text
+import qedo as qa
+from qedo.public import exact_text
 
 
 STUDY = Path(__file__).resolve().parents[1] / "study"

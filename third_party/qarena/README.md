@@ -9,7 +9,7 @@ QArena implements the [Bravyi et al. memory schedule](https://arxiv.org/abs/2308
 | X.stim | `e80ce35c0a36c3777094126f2c1b9452d83be0436d535139c80917e0b2d78b66` |
 | Z.stim | `bbe76f61937014f5819a3de7a18d592f229f3aeaa6e91387c793331856092b3d` |
 
-## Changes for QEC Audit
+## Changes for QEDO
 
 David Dentelski flattened and reserialized both circuits with Stim 1.16.0. The original noise rate was 0.003. The study uses two configurations for each basis.
 

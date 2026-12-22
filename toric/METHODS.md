@@ -19,7 +19,7 @@ The reference run wrote the d = 4 lock before computing any exact answer. Both d
 
 ## Blind brackets
 
-For a fixed decoder D, let F be its number of failures and U its number of unmarked failures. QEC-Audit gives P(mark) ≤ R* and marks only failures of D. Consequently H ≤ P(unmarked | D fails). The upper endpoint is the exact binomial upper limit for U out of F. A mark has an aggregate interpretation and does not certify an individual fault as impossible to correct.
+For a fixed decoder D, let F be its number of failures and U its number of unmarked failures. QEDO gives P(mark) ≤ R* and marks only failures of D. Consequently H ≤ P(unmarked | D fails). The upper endpoint is the exact binomial upper limit for U out of F. A mark has an aggregate interpretation and does not certify an individual fault as impossible to correct.
 
 The lower endpoint uses a separate argument. Switching to the other fixed decoder is achievable. For D failures fixed by this switch use a lower binomial limit on the fraction of F fixed. For new failures use an upper binomial limit on the number introduced among F plus those introduced, converted to odds. Subtract that upper odds from the lower fixed fraction and clip below at zero. The lower endpoint therefore requires the second decoder. The upper endpoint stands alone.
 

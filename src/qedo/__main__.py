@@ -15,7 +15,7 @@ DECODERS = ["gf", "gf256", "pymatching"]
 
 def parser():
     p = argparse.ArgumentParser(
-        prog="qec-audit",
+        prog="qedo",
         description="Bound possible relative reduction of logical block error.",
     )
     p.add_argument("--version", action="version", version=__version__)
@@ -96,7 +96,7 @@ def parser():
         "demo", help="Walk through a repetition code or display installed references"
     )
     for name in ("list", "score", "counts"):
-        q = sub.add_parser(name, help="Public GF reference scorer. Set QEC_AUDIT_REFERENCES.")
+        q = sub.add_parser(name, help="Public GF reference scorer. Set QEDO_REFERENCES.")
         if name in ("score", "counts"):
             q.add_argument("key")
             q.add_argument("--alpha", type=float, default=0.05)
@@ -161,7 +161,7 @@ def main():
                 demo()
                 return
             if not cases():
-                raise ValueError("Set QEC_AUDIT_REFERENCES to a public GF reference directory.")
+                raise ValueError("Set QEDO_REFERENCES to a public GF reference directory.")
             if cmd == "list":
                 print(*cases(), sep="\n")
                 return

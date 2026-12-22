@@ -2,7 +2,7 @@
 # Offline installation into a new, versioned environment. The interpreter must already exist.
 set -euo pipefail
 umask 077
-unset QEC_GF_PYTHON PYTHONPATH
+unset QEDO_GF_PYTHON QEC_GF_PYTHON PYTHONPATH
 cd -- "$(dirname -- "$0")"
 sha256sum --check SHA256SUMS
 py="${PYTHON:-python3.12}"
@@ -13,13 +13,13 @@ fi
 for feature in sse4_2 popcnt; do
     grep -qw "$feature" /proc/cpuinfo || { echo "CPU lacks $feature" >&2; exit 2; }
 done
-dest="${QEC_AUDIT_ENV:-$HOME/.local/share/qec-audit/0.3.0b1}"
+dest="${QEDO_ENV:-${QEC_AUDIT_ENV:-$HOME/.local/share/qedo/0.4.0b1}}"
 if [[ -e "$dest" || -L "$dest" ]]; then
-    echo "Destination exists. Choose a new directory using QEC_AUDIT_ENV." >&2
+    echo "Destination exists. Choose a new directory using QEDO_ENV." >&2
     exit 2
 fi
 "$py" -m venv "$dest"
-"$dest/bin/python" -m pip install --no-index --find-links ./wheels 'qec-decoder-audit[matching,study]==0.3.0b1'
+"$dest/bin/python" -m pip install --no-index --find-links ./wheels 'qedo[matching,study]==0.4.0b1'
 "$dest/bin/python" -m pip check
-"$dest/bin/qec-audit" self-test
-printf 'Ready. Run "%s/bin/qec-audit" --help\n' "$dest"
+"$dest/bin/qedo" self-test
+printf 'Ready. Run "%s/bin/qedo" --help\n' "$dest"

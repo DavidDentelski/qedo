@@ -17,10 +17,10 @@ ALT = "GF256"
 
 
 def _catalog():
-    root = os.environ.get("QEC_AUDIT_REFERENCES")
+    root = os.environ.get("QEDO_REFERENCES") or os.environ.get("QEC_AUDIT_REFERENCES")
     if not root:
-        if os.environ.get("QEC_AUDIT_PILOT"):
-            raise ValueError("Legacy references are incompatible. Set QEC_AUDIT_REFERENCES.")
+        if os.environ.get("QEDO_PILOT") or os.environ.get("QEC_AUDIT_PILOT"):
+            raise ValueError("Legacy references are incompatible. Set QEDO_REFERENCES.")
         return None, {}
     root = Path(root)
     p = root / "references.json"

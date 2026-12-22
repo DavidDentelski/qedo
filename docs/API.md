@@ -3,7 +3,7 @@
 ## Fixed decoder
 
 ```python
-import qec_audit as qa
+import qedo as qa
 
 auditor = qa.Auditor("memory.stim", audit_width=8192, engine="fast")
 result = auditor.evaluate("gf", shots=10000, batch_size=1024, workers=1,
@@ -48,12 +48,12 @@ Path projection, label ranges and circuit identities are checked. These checks c
 
 ## Public Guided Frontier
 
-The isolated subprocess loads the pinned distribution with Python isolated mode. The worker checks the installed Python sources, the imported native module against its wheel record and both module locations. It sends decoder and dependency versions, import path, parameters and native digest back to the evaluator. Use a trusted wheel built from the pinned checkout. Set `QEC_GF_PYTHON` to an absolute Python path to use a separate virtual environment. The default uses the current interpreter in a separate process.
+The isolated subprocess loads the pinned distribution with Python isolated mode. The worker checks the installed Python sources, the imported native module against its wheel record and both module locations. It sends decoder and dependency versions, import path, parameters and native digest back to the evaluator. Use a trusted wheel built from the pinned checkout. Set `QEDO_GF_PYTHON` to an absolute Python path to use a separate virtual environment. The default uses the current interpreter in a separate process.
 
 ```python
 import stim
 import numpy as np
-from qec_audit import PublicGF
+from qedo import PublicGF
 
 c = stim.Circuit.from_file("examples/repetition.stim")
 rows = np.zeros((1, c.num_detectors), dtype=np.uint8)
@@ -67,6 +67,6 @@ Each row goes to `decode_shot(row, return_risk=True)` once per requested configu
 
 ## Saved references
 
-Point `QEC_AUDIT_REFERENCES` at a completed [reanalysis report](REANALYSIS.md). Use `cases()`, `circuit(key, basis)` and `inputs(key)` before prediction. Basis 0 means X and 1 means Z. Only the evaluator should construct `Scorer(key)`. Its `score(predictions)` applies a fixed donor pool on main settings and the paired comparison with GF-default marks on secondary settings. Use `reference("GF-default")` or `reference("GF256")` for the two archived public arms. `GF256` is the data label for GF-all. `from_counts` uses separate exact limits with a split tail. Legacy files, unverified smoke reports and incompatible panels are rejected.
+Point `QEDO_REFERENCES` at a completed [reanalysis report](REANALYSIS.md). Use `cases()`, `circuit(key, basis)` and `inputs(key)` before prediction. Basis 0 means X and 1 means Z. Only the evaluator should construct `Scorer(key)`. Its `score(predictions)` applies a fixed donor pool on main settings and the paired comparison with GF-default marks on secondary settings. Use `reference("GF-default")` or `reference("GF256")` for the two archived public arms. `GF256` is the data label for GF-all. `from_counts` uses separate exact limits with a split tail. Legacy files, unverified smoke reports and incompatible panels are rejected.
 
 For one planned bracket `alpha` is split between its two endpoints. To reproduce the 160-row family allocation pass `alpha=0.05/160`. Preserve signed gains and inspect unexpected intervals. `upper_one_sided` is a separate single-endpoint calculation.

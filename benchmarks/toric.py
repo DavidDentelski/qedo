@@ -9,7 +9,7 @@ import time
 import zipfile
 import numpy as np
 import stim
-import qec_audit as qa
+import qedo as qa
 
 LOCKS = {
     4: "1f214b53f82608ee4f690acb60eeab7437947d4b810fc080fb930a067ceb9f8c",

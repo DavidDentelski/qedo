@@ -1,4 +1,4 @@
-# Getting started with QEC Audit
+# Getting started with QEDO
 
 This walkthrough takes about five minutes after installation. You will check an exact result, estimate remaining improvement from a sample and try a custom decoder. The example is a three-bit repetition circuit with an independent 8% bit-flip probability on each bit.
 
@@ -10,8 +10,8 @@ Check the [Linux or WSL2 prerequisites](INSTALL.md) first. For a fresh installat
 git clone https://github.com/DavidDentelski/qec-audit.git
 cd qec-audit
 bash install.sh
-source "$HOME/.local/share/qec-audit/0.3.0b1/bin/activate"
-qec-audit demo
+source "$HOME/.local/share/qedo/0.4.0b1/bin/activate"
+qedo demo
 ```
 
 Already installed? Open a terminal in the repository or extracted kit, then run only the last two commands. Use that terminal for the rest of the walkthrough.
@@ -25,7 +25,7 @@ The audit calls a failure **marked** when it contributes to a statistical lower 
 The demo then gives a **separate example** of inference on independent trials. If an audit marks all 66 observed failures in a fixed sample, the one-sided 95% upper limit on relative improvement is about 4.44%. The enumeration itself is deterministic.
 
 ```bash
-qec-audit run examples/repetition.stim --decoder gf --shots 10000 --seed 17
+qedo run examples/repetition.stim --decoder gf --shots 10000 --seed 17
 ```
 
 Here are the key lines from our test run.

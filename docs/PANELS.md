@@ -5,7 +5,7 @@ A benchmark has a fixed circuit, shot count, reference decoder, sampling policy 
 ## Evaluator
 
 ```bash
-qec-audit build experiment.stim --decoder gf --shots 10000 --out panel
+qedo build experiment.stim --decoder gf --shots 10000 --out panel
 ```
 
 Only distribute the contents of `panel/public/`. That directory contains the circuit, an integrity manifest and consecutive zero-padded NumPy matrices. Keep `private/` under evaluator control, including the plan, seed, effective faults, true labels, uniforms, reference predictions and marks. File digests detect accidental changes. They do not authenticate a malicious sender.
@@ -16,7 +16,7 @@ Freeze the algorithm and its fallback policy independently. Use only the public 
 
 ```python
 import numpy as np
-import qec_audit as qa
+import qedo as qa
 
 def decode(syndromes):
     return my_decoder.decode_batch(syndromes)
@@ -30,8 +30,8 @@ A separate executable can read the sorted `*.npy` matrices directly and concaten
 ## Evaluator scoring
 
 ```bash
-qec-audit evaluate panel --predictions candidate.npy --json
-qec-audit evaluate panel --predictions candidate.npy --complete --json
+qedo evaluate panel --predictions candidate.npy --json
+qedo evaluate panel --predictions candidate.npy --complete --json
 ```
 
 The default intersection score counts reference marks only on shots where both decoders predicted the same wrong frame. That event is contained in the candidate failure event and in the donor marking event. Its probability is therefore bounded by the same optimal block error rate, even for multiple logical bits. This reuses the audit without new native searches. A decoder with different failures can receive a loose bound.

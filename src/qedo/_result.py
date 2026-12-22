@@ -82,7 +82,7 @@ class Result:
 
     def summary(self):
         lines = [
-            f"QEC Audit   {self.decoder}   {self.method}",
+            f"QEDO   {self.decoder}   {self.method}",
             f"{self.shots:,} shots   {self.failures:,} block failures   LER {self.ler:.5%}",
             f"{self.marked:,} marked   {self.unmarked:,} unmarked   audit width {self.audit_width:,}",
         ]

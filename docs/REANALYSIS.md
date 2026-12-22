@@ -1,6 +1,6 @@
 # Public GF reanalysis
 
-These scripts are for the local archive owner. The wheel, examples and ordinary audit commands work independently. The public [results](../results/README.md) include a separate script for checking the aggregates without these records. Study code lives in the repository and the QEC Audit source archive. Use Linux or WSL, an owner-only directory on a native Linux filesystem and the pinned environment described in [Installation](INSTALL.md). Install the study extra for the figures.
+These scripts are for the local archive owner. The wheel, examples and ordinary audit commands work independently. The public [results](../results/README.md) include a separate script for checking the aggregates without these records. Study code lives in the repository and the QEDO source archive. Use Linux or WSL, an owner-only directory on a native Linux filesystem and the pinned environment described in [Installation](INSTALL.md). Install the study extra for the figures.
 
 ## Scope
 
@@ -18,7 +18,7 @@ The 47 distributed files are checked against `study/plans/circuits.json`. The [B
 
 ## Preflight only
 
-Run from the source root. Set `OLD` to the original confirmation directory with its manifest and raw batches. Choose a new private `WORK` outside that directory and outside the repository. Set `QEC_GF_PYTHON` to use a separate pinned environment if desired. Use the same interpreter and import path through calibration and replay.
+Run from the source root. Set `OLD` to the original confirmation directory with its manifest and raw batches. Choose a new private `WORK` outside that directory and outside the repository. Set `QEDO_GF_PYTHON` to use a separate pinned environment if desired. Use the same interpreter and import path through calibration and replay.
 
 ```bash
 umask 077
