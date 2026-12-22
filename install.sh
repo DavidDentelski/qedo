@@ -32,7 +32,8 @@ else
 fi
 unset QEDO_GF_PYTHON QEC_GF_PYTHON PYTHONPATH
 "$py" -m venv "$dest"
-"$dest/bin/python" -m pip install --disable-pip-version-check "$gf" '.[matching,study]'
+# QEDO_SOURCE may name a prebuilt QEDO wheel (CI tests the release file this way).
+"$dest/bin/python" -m pip install --disable-pip-version-check "$gf" "${QEDO_SOURCE:-.}[matching,study]"
 "$dest/bin/python" -m pip check
 "$dest/bin/qedo" self-test
 printf '\nInstalled QEDO %s\nRun "%s/bin/qedo" demo\n' "$version" "$dest"

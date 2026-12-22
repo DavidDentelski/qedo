@@ -17,15 +17,26 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install pinned decoder and audit
-        run: PYTHON=python QEDO_ENV="$RUNNER_TEMP/audit" bash install.sh
+          # Reuses downloads and the compiled public decoder until its pin or the
+          # dependencies change. QEDO itself is always compiled fresh.
+          cache: pip
+          cache-dependency-path: |
+            install.sh
+            pyproject.toml
+      - name: Build and check the release files
+        run: |
+          python -m pip install build
+          python -m build
+          python tools/check_dist.py dist
+      - name: Install pinned decoder and the built wheel
+        run: |
+          wheel=$(ls "$PWD"/dist/qedo-*.whl)
+          PYTHON=python QEDO_ENV="$RUNNER_TEMP/audit" QEDO_SOURCE="$wheel" bash install.sh
       - name: Test installed package and public results
         run: |
           source "$RUNNER_TEMP/audit/bin/activate"
-          python -m pip install pytest build
+          python -m pip install pytest
           python -m pytest -q
           qedo demo
           python examples/public_gf.py
           python results/reproduce.py --check
-          python -m build
-          python tools/check_dist.py dist
