@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 import stim
 
-from qec_audit import _engine as eng
-from qec_audit._model import Model
+from qedo import _engine as eng
+from qedo._model import Model
 
 
 def test_witness_storage(tmp_path):
