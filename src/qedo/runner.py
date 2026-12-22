@@ -13,8 +13,9 @@ import time
 import numpy as np
 import scipy
 import stim
+from scipy.sparse import csr_matrix
 from ._gf import _native
-from .public import identity
+from .public import PublicGF, identity
 from . import _storage as store
 from ._model import Model, binary, circuit_text, integer, labels
 from ._result import Result, counts, probability
@@ -83,24 +84,44 @@ def _work(batch):
     return _batch(*_worker, batch)
 
 
-def _batch(model, config, decoder, records, index):
+def _draws(model, config, records, index):
+    """The fixed draws of one batch: fault paths, syndromes, truth and marking uniforms."""
     n = min(config["batch_size"], config["shots"] - index * config["batch_size"])
     if records is not None:
         first = index * config["batch_size"]
-        e, s, y, u = (a[first : first + n] for a in _read_frozen(model, records, config))
-    else:
-        seed = np.random.SeedSequence(config["seed"], spawn_key=(index,))
-        a, b = seed.spawn(2)
-        e = model.sample(n, np.random.default_rng(a))
-        s, y = model.project(e)
-        u = np.random.default_rng(b).random(n)
+        return tuple(a[first : first + n] for a in _read_frozen(model, records, config))
+    seed = np.random.SeedSequence(config["seed"], spawn_key=(index,))
+    a, b = seed.spawn(2)
+    e = model.sample(n, np.random.default_rng(a))
+    s, y = model.project(e)
+    u = np.random.default_rng(b).random(n)
+    return e, s, y, u
+
+
+def _init_audit(text, settings):
+    global _auditor
+    _auditor = (Model(text), settings)
+
+
+def _audit_one(job):
+    # One failure: its own path, truth, guess and uniform. Marks are never shared.
+    cols, y, g, u = job
+    model, config = _auditor
     start = time.process_time()
-    g = model.predict(decoder, s, (config["runtime"] or {}).get("public_gf"))
-    decoded = time.process_time() - start if model.last_cpu is None else model.last_cpu
-    ok = model.last_ok
-    start = time.process_time()
-    marks = model.marks(s, e, y, u, g, config["audit_width"], config["engine"] == "fast")
-    audited = time.process_time() - start
+    e = csr_matrix(
+        (np.ones(len(cols), np.int32), cols, [0, len(cols)]), shape=(1, len(model.p))
+    )
+    s, truth = model.project(e)
+    if int(truth[0]) != y:
+        raise ValueError("Inconsistent failure path.")
+    m = model.marks(
+        s, e, truth, np.array([u]), np.array([g], np.uint16),
+        config["audit_width"], config["engine"] == "fast",
+    )
+    return m[0], time.process_time() - start
+
+
+def _stats(config, e, s, y, u, g, ok, marks, decoded, audited):
     stats = dict(
         **counts(y, g, marks),
         nonconverged=int((~ok).sum()) if ok is not None else 0,
@@ -113,6 +134,66 @@ def _batch(model, config, decoder, records, index):
         if ok is not None:
             arrays["converged"] = ok
     return stats, arrays
+
+
+def _batch(model, config, decoder, records, index):
+    e, s, y, u = _draws(model, config, records, index)
+    start = time.process_time()
+    g = model.predict(decoder, s, (config["runtime"] or {}).get("public_gf"))
+    decoded = time.process_time() - start if model.last_cpu is None else model.last_cpu
+    ok = model.last_ok
+    start = time.process_time()
+    marks = model.marks(s, e, y, u, g, config["audit_width"], config["engine"] == "fast")
+    audited = time.process_time() - start
+    return _stats(config, e, s, y, u, g, ok, marks, decoded, audited)
+
+
+def _shared(model, text, config, name, records, todo, workers, keep):
+    """Public GF with one decoder shared by all workers, then one job per failure.
+
+    Same draws, predictions and marks as _batch, so the same counts; batches are still
+    stored one by one in their original order.
+    """
+    expected = (config["runtime"] or {}).get("public_gf")
+    client = PublicGF(model.c, (name,), workers=workers)
+    try:
+        if expected and any(client.info.get(k) != v for k, v in expected.items()):
+            raise RuntimeError("Public predictor changed since plan creation")
+        pool = None  # audit workers start at the first failure
+        try:
+            for first in range(0, len(todo), workers * 4):
+                window = []
+                for i in todo[first : first + workers * 4]:
+                    e, s, y, u = _draws(model, config, records, i)
+                    g, ok, decoded = client.predict(s)[name]
+                    window.append((i, e, s, y, u, g, ok, decoded))
+                jobs, where = [], []
+                for k, (i, e, s, y, u, g, ok, decoded) in enumerate(window):
+                    e = e.tocsr()
+                    for r in np.flatnonzero(g != y):
+                        cols = e.indices[e.indptr[r] : e.indptr[r + 1]].copy()
+                        jobs.append((cols, int(y[r]), int(g[r]), float(u[r])))
+                        where.append((k, r))
+                marks = [np.zeros((len(w[3]), 3), np.uint8) for w in window]
+                spent = [0.0] * len(window)
+                if jobs and pool is None:
+                    pool = ProcessPoolExecutor(
+                        workers,
+                        mp_context=multiprocessing.get_context("spawn"),
+                        initializer=_init_audit,
+                        initargs=(text, config),
+                    )
+                results = pool.map(_audit_one, jobs) if jobs else []
+                for (k, r), (row, dt) in zip(where, results, strict=True):
+                    marks[k][r] = row
+                    spent[k] += dt
+                for k, (i, e, s, y, u, g, ok, decoded) in enumerate(window):
+                    keep(i, _stats(config, e, s, y, u, g, ok, marks[k], decoded, spent[k]))
+        finally:
+            if pool is not None:
+                pool.shutdown()
+    finally:
+        client.close()
 
 
 class Auditor:
@@ -149,8 +230,13 @@ class Auditor:
         checkpoint=None,
         decoder_id=None,
         records=None,
+        share_decoder=True,
     ):
-        """Audit a predetermined number of independent draws. Custom callbacks receive only syndromes."""
+        """Audit a predetermined number of independent draws. Custom callbacks receive only syndromes.
+
+        With public GF and several workers, one decoder is built and shared by all workers
+        (share_decoder=False gives each worker its own copy). Results are the same either way.
+        """
         return self._run(
             decoder,
             shots,
@@ -163,6 +249,7 @@ class Auditor:
             decoder_id,
             False,
             records,
+            share_decoder,
         )
 
     def build(
@@ -178,6 +265,7 @@ class Auditor:
         batch_size=1024,
         decoder_id=None,
         records=None,
+        share_decoder=True,
     ):
         """Build a private reusable panel and a separable public input directory."""
         return self._run(
@@ -192,6 +280,7 @@ class Auditor:
             decoder_id,
             True,
             records,
+            share_decoder,
         )
 
     def _run(
@@ -207,6 +296,7 @@ class Auditor:
         decoder_id,
         panel,
         records,
+        share_decoder=True,
     ):
         start = time.perf_counter()
         workers = integer(workers, "workers", 1, os.cpu_count() or 1)
@@ -269,7 +359,12 @@ class Auditor:
                     store.store_batch(root, i, config, item)
                 stats[i] = item[0]
 
-            if workers == 1 or len(todo) < 2:
+            if workers == 1 or not todo:
+                for i in todo:
+                    keep(i, _batch(self.model, config, decoder, records, i))
+            elif share_decoder and not callable(decoder) and name in ("gf", "gf256"):
+                _shared(self.model, self.text, config, name, records, todo, workers, keep)
+            elif len(todo) < 2:
                 for i in todo:
                     keep(i, _batch(self.model, config, decoder, records, i))
             else:

@@ -59,6 +59,12 @@ def parser():
         )
         q.add_argument("--engine", choices=["fast", "reference"], default="fast")
         q.add_argument("--workers", type=int, default=1)
+        q.add_argument(
+            "--no-share-decoder",
+            dest="share_decoder",
+            action="store_false",
+            help="Give each worker its own public GF copy (default: one shared copy)",
+        )
         q.add_argument("--batch-size", type=int, default=1024)
         if name == "run":
             q.add_argument(

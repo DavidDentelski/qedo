@@ -71,7 +71,39 @@ def emit(obj):
     print(json.dumps(obj, allow_nan=False, separators=(",", ":")), flush=True)
 
 
+_TOOLS = {}
+_ENC = None
+
+
+def _decode(job):
+    # One block of rows with one public configuration. Runs in this process or a forked copy.
+    import numpy as np
+
+    name, rows = job
+    d = _TOOLS[name]
+    t = time.process_time()
+    frames = np.zeros(len(rows), dtype="<u2")
+    ok = np.empty(len(rows), np.uint8)
+    for i, row in enumerate(rows):
+        result = d.decode_shot(row, return_risk=True)
+        ok[i] = result.converged
+        if result.converged:
+            frame = result.logical
+            if frame.shape != _ENC.shape or frame.max() > 1 or frame.min() < 0:
+                raise ValueError("Invalid logical frame")
+            frames[i] = frame @ (1 << _ENC)
+    return frames, ok, time.process_time() - t
+
+
+def _peak():
+    return max(
+        resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+    )
+
+
 def main():
+    global _ENC
     Decoder, info = identify()
     if sys.argv[1:] == ["--identify"]:
         emit(info)
@@ -81,14 +113,16 @@ def main():
 
     request = json.loads(sys.stdin.readline())
     c = stim.Circuit(request["circuit"])
-    enc = np.arange(c.num_observables, dtype=np.uint16)
-    tools = {}
+    workers = int(request.get("workers", 1))
+    if not 1 <= workers <= 4096:
+        raise ValueError("Invalid worker count")
+    _ENC = np.arange(c.num_observables, dtype=np.uint16)
     start = time.process_time()
     for name in request["methods"]:
         if name == "gf":
-            tools[name] = Decoder.from_circuit(c)
+            _TOOLS[name] = Decoder.from_circuit(c)
         elif name == "gf256":
-            tools[name] = Decoder.from_dem(
+            _TOOLS[name] = Decoder.from_dem(
                 c.detector_error_model(),
                 is_target_det=np.ones(c.num_detectors, dtype=bool),
                 m_screen=None,
@@ -97,40 +131,54 @@ def main():
             )
         else:
             raise ValueError("Unknown public GF configuration")
+    setup = time.process_time() - start
+    pool = None
+    if workers > 1:
+        # Forked copies share the built decoders' memory until they write to it. This
+        # process is fresh, isolated and single-threaded, so fork is safe here.
+        # A crashed copy raises BrokenProcessPool here instead of hanging the request.
+        import gc
+        import multiprocessing
+        import os
+        from concurrent.futures import ProcessPoolExecutor
+
+        if len(os.listdir("/proc/self/task")) != 1:
+            raise RuntimeError("Shared public prediction needs a single-threaded process")
+        gc.collect()
+        gc.freeze()
+        pool = ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork"))
     emit(
         dict(
             **info,
-            peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-            setup_s=time.process_time() - start,
+            peak_kib=_peak(),
+            setup_s=setup,
             basis=request["basis"],
-            methods=list(tools),
+            methods=list(_TOOLS),
+            workers=workers,
         )
     )
-    for line in sys.stdin:
-        rows = (
-            np.frombuffer(bytes.fromhex(line.strip()), np.uint8)
-            .reshape(-1, c.num_detectors)
-            .copy()
-        )
-        out = {}
-        for name, d in tools.items():
-            t = time.process_time()
-            frames = np.zeros(len(rows), dtype="<u2")
-            ok = np.empty(len(rows), np.uint8)
-            for i, row in enumerate(rows):
-                result = d.decode_shot(row, return_risk=True)
-                ok[i] = result.converged
-                if result.converged:
-                    frame = result.logical
-                    if frame.shape != enc.shape or frame.max() > 1 or frame.min() < 0:
-                        raise ValueError("Invalid logical frame")
-                    frames[i] = frame @ (1 << enc)
-            out[name] = dict(
-                cpu_s=time.process_time() - t,
-                frames=frames.tobytes().hex(),
-                ok=ok.tobytes().hex(),
+    try:
+        for line in sys.stdin:
+            rows = (
+                np.frombuffer(bytes.fromhex(line.strip()), np.uint8)
+                .reshape(-1, c.num_detectors)
+                .copy()
             )
-        emit(dict(values=out, peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss))
+            out = {}
+            for name in _TOOLS:
+                if pool is None:
+                    frames, ok, cpu = _decode((name, rows))
+                else:
+                    jobs = [(name, rows[j : j + 4]) for j in range(0, len(rows), 4)]
+                    parts = list(pool.map(_decode, jobs))
+                    frames = np.concatenate([q[0] for q in parts] or [np.zeros(0, "<u2")])
+                    ok = np.concatenate([q[1] for q in parts] or [np.zeros(0, np.uint8)])
+                    cpu = sum(q[2] for q in parts)
+                out[name] = dict(cpu_s=cpu, frames=frames.tobytes().hex(), ok=ok.tobytes().hex())
+            emit(dict(values=out, peak_kib=_peak()))
+    finally:
+        if pool is not None:
+            pool.shutdown()
 
 
 if __name__ == "__main__":

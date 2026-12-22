@@ -79,9 +79,13 @@ def identity():
 
 
 class PublicGF:
-    """Only circuit text, optional basis and binary detector rows enter the child."""
+    """Only circuit text, optional basis and binary detector rows enter the child.
 
-    def __init__(self, circuit, methods=("gf",), basis=None, python=None):
+    With workers > 1 the child builds each decoder once and forks that many processes,
+    which share the built decoder's memory and split each request between them.
+    """
+
+    def __init__(self, circuit, methods=("gf",), basis=None, python=None, workers=1):
         if (
             basis not in ("X", "Z", None)
             or isinstance(methods, str)
@@ -95,15 +99,21 @@ class PublicGF:
         if not 1 <= self.bits <= 12:
             raise ValueError("Expected 1 to 12 logical bits")
         self.methods = tuple(methods)
+        if not isinstance(workers, int) or not 1 <= workers <= 4096:
+            raise ValueError("Expected 1 to 4096 workers")
         text = exact_text(circuit)
         cmd, kwargs = command(python)
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, **kwargs)
         self._end = weakref.finalize(self, shutdown, self.p)
         self.info = self.exchange(
-            json.dumps(dict(circuit=text, basis=basis, methods=self.methods))
+            json.dumps(dict(circuit=text, basis=basis, methods=self.methods, workers=workers))
         )
         self.peak_kib = self.info.pop("peak_kib")
-        if self.info["commit"] != PIN["commit"] or tuple(self.info["methods"]) != self.methods:
+        if (
+            self.info["commit"] != PIN["commit"]
+            or tuple(self.info["methods"]) != self.methods
+            or self.info.get("workers") != workers
+        ):
             self.close()
             raise RuntimeError("Predictor build mismatch")
 
@@ -126,7 +136,16 @@ class PublicGF:
             or not np.all((a == 0) | (a == 1))
         ):
             raise ValueError("Expected a binary matrix of unsplit detector rows")
-        msg = self.exchange(np.ascontiguousarray(a, np.uint8).tobytes().hex())
+        a = np.ascontiguousarray(a, np.uint8)
+        # Public GF is deterministic: decode each distinct row once and copy the answer back.
+        if len(a):
+            _, first, back = np.unique(
+                np.packbits(a, axis=1), axis=0, return_index=True, return_inverse=True
+            )
+            back = back.reshape(-1)
+        else:
+            first = back = np.zeros(0, np.intp)
+        msg = self.exchange(a[first].tobytes().hex())
         self.peak_kib = msg["peak_kib"]
         results = {}
         for name in self.methods:
@@ -134,14 +153,14 @@ class PublicGF:
             g = np.frombuffer(bytes.fromhex(rec["frames"]), "<u2")
             ok = np.frombuffer(bytes.fromhex(rec["ok"]), "u1")
             if (
-                len(g) != len(a)
-                or len(ok) != len(a)
+                len(g) != len(first)
+                or len(ok) != len(first)
                 or np.any(g >= 1 << self.bits)
                 or np.any(ok > 1)
                 or np.any(g[ok == 0])
             ):
                 raise RuntimeError("Bad public decoder output")
-            results[name] = (g.copy(), ok.astype(bool), rec["cpu_s"])
+            results[name] = (g[back].copy(), ok[back].astype(bool), rec["cpu_s"])
         return results
 
     def close(self):

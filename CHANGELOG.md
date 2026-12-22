@@ -1,8 +1,12 @@
 # Changes
 
-## Unreleased
+## Unreleased (0.5.0b1)
 
-- Renamed to QEDO (Quantum Error-correction Decoder Optimality), version 0.4.0b1. The package is `qedo`, the command `qedo` and the distribution `qedo`. `import qec_audit`, the `qec-audit` command and the old environment variable names still work. The repository URL is unchanged.
+- With public GF and several workers, one decoder is built and shared by all workers instead of one copy each, and each failure is audited as its own job. Repeated syndromes are decoded once. Draws, predictions, marks and counts are unchanged; `share_decoder=False` or `--no-share-decoder` restores one copy per worker.
+
+## 0.4.0b1
+
+- Renamed to QEDO (Quantum Error-correction Decoder Optimality), version 0.4.0b1. The package is `qedo`, the command `qedo` and the distribution `qedo`. `import qec_audit`, the `qec-audit` command and the old environment variable names still work. The repository moved to github.com/DavidDentelski/qedo; old links redirect.
 - Published independent confirmation on the 18 main settings with fresh seeds, shot-level outputs, 108 comparisons and verification scripts.
 - Published a blind toric-code check against the exact optimal error rate, with a re-audit by the public package.
 - Clarified circuit distances, limits of the archived study and the separation between public prediction and evaluation. Added a glossary, a worked proof example and a public engineering review.

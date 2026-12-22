@@ -10,7 +10,7 @@ QEDO puts an upper confidence bound on how much a better decoder could reduce yo
 
 A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative reduction would bring that rate to 0.95%. A wide bound leaves the question open.
 
-**Research beta 0.4.0b1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
+**Research beta 0.5.0b1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
 
 [Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
 
@@ -22,7 +22,7 @@ Use Linux x86-64 or Ubuntu on WSL2 with Python 3.12, venv, Python development he
 git clone https://github.com/DavidDentelski/qedo.git
 cd qedo
 bash install.sh
-source "$HOME/.local/share/qedo/0.4.0b1/bin/activate"
+source "$HOME/.local/share/qedo/0.5.0b1/bin/activate"
 qedo demo
 ```
 
@@ -78,7 +78,7 @@ The audit runs only on failures. At the default width 8,192, with 300 failures p
 | XYZ color code, d = 9 | 1.8 ms | 0.2 GiB |
 | BB72 | 1.5 ms | 0.3 GiB |
 
-The heaviest audits, on large operation circuits such as distance-7 merge/split, take under a minute of CPU and about 1.4 GiB per worker including the public decoder. At width 131,072 the heaviest audits we ran stayed under 0.4 GiB.
+The heaviest audits, on large operation circuits such as distance-7 merge/split, take under a minute of CPU and about 1.4 GiB including the public decoder. With several workers, the public decoder is built once and shared by all of them: a BB72 run with 8 workers peaks at about 2.5 GiB in total. At width 131,072 the heaviest audits we ran stayed under 0.4 GiB.
 
 ## Fresh confirmation with public shot-level outputs
 

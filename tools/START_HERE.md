@@ -1,4 +1,4 @@
-# QEDO 0.4.0b1 · Local installation
+# QEDO 0.5.0b1 · Local installation
 
 **Supported build** – Linux x86-64 or Ubuntu on WSL2, CPython 3.12 with venv, SSE4.2 and POPCNT. The compiled wheel requires glibc 2.38 or newer and a compatible system C++ runtime. The local test host was Ubuntu 26.04 under WSL2. The kit includes native code, the audit and unmodified Guided Frontier v1.0.0 sources, core dependencies and the optional PyMatching dependencies. No network access is needed for installation with the specified Python and OS.
 
@@ -24,7 +24,7 @@ For the default WSL installation, use PowerShell from the extracted folder
 The launcher targets the Ubuntu WSL distribution and the default installation. In Linux or WSL, activate the environment directly
 
 ```bash
-source "$HOME/.local/share/qedo/0.4.0b1/bin/activate"
+source "$HOME/.local/share/qedo/0.5.0b1/bin/activate"
 qedo self-test
 qedo run --help
 ```
