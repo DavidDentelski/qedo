@@ -515,11 +515,11 @@ private:
 };
 
 struct Column {
-    explicit Column(std::size_t limb_capacity = 0)
+    explicit Column(std::size_t limb_capacity = 0, bool completion = true)
         : toggle_detector(limb_capacity), active_toggle_detector(limb_capacity),
           close_mask(limb_capacity), active_mask(limb_capacity),
-          completion_constraint_active_mask(limb_capacity),
-          completion_constraint_syndrome_mask(limb_capacity),
+          completion_constraint_active_mask(completion ? limb_capacity : 0),
+          completion_constraint_syndrome_mask(completion ? limb_capacity : 0),
           before_slot_by_limb4(limb_capacity), close_nonzero_limbs(limb_capacity),
           active_nonzero_limbs(limb_capacity), toggle_nonzero_limbs(limb_capacity) {}
     int original_column_index = -1;
@@ -1331,7 +1331,19 @@ std::unique_ptr<NativeModel> parse_model(PyObject* spec) {
             Py_DECREF(columns_seq);
             throw std::runtime_error("native column spec must be a dict");
         }
-        Column column(limb_capacity);
+        PyObject* completion_active_obj = PyDict_GetItemString(
+            column_dict,
+            "completion_constraint_active_limbs"
+        );
+        PyObject* completion_syndrome_obj = PyDict_GetItemString(
+            column_dict,
+            "completion_constraint_syndrome_limbs"
+        );
+        if ((completion_active_obj == nullptr) != (completion_syndrome_obj == nullptr)) {
+            Py_DECREF(columns_seq);
+            throw std::runtime_error("completion constraint masks must be provided together");
+        }
+        Column column(limb_capacity, completion_active_obj != nullptr);
         PyObject* original_column_index_obj = PyDict_GetItemString(column_dict, "original_column_index");
         column.original_column_index = (
             original_column_index_obj == nullptr
@@ -1347,18 +1359,6 @@ std::unique_ptr<NativeModel> parse_model(PyObject* spec) {
         column.toggle_detector = parse_limbs(get_item(column_dict, "toggle_detector_limbs"), model->n_limbs, "toggle_detector_limbs");
         column.close_mask = parse_limbs(get_item(column_dict, "close_limbs"), model->n_limbs, "close_limbs");
         column.active_mask = parse_limbs(get_item(column_dict, "active_limbs"), model->n_limbs, "active_limbs");
-        PyObject* completion_active_obj = PyDict_GetItemString(
-            column_dict,
-            "completion_constraint_active_limbs"
-        );
-        PyObject* completion_syndrome_obj = PyDict_GetItemString(
-            column_dict,
-            "completion_constraint_syndrome_limbs"
-        );
-        if ((completion_active_obj == nullptr) != (completion_syndrome_obj == nullptr)) {
-            Py_DECREF(columns_seq);
-            throw std::runtime_error("completion constraint masks must be provided together");
-        }
         if (completion_active_obj != nullptr) {
             column.completion_constraint_active_mask = parse_limbs(
                 completion_active_obj,

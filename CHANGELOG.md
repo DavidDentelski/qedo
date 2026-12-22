@@ -7,6 +7,7 @@
 - Published a blind toric-code check against the exact optimal error rate, with a re-audit by the public package.
 - Clarified circuit distances, limits of the archived study and the separation between public prediction and evaluation. Added a glossary, a worked proof example and a public engineering review.
 - Reduced peak memory by 62–73% on four fixed fault-path reconstruction tests. The evaluator now checks path indices for overflow. Regression tests cover shared paths, memory reclamation and regional audit decisions. Public Guided Frontier is unchanged.
+- Paired compatible search branches, reused block scores and removed unused evaluator tables. Compared with `0bc8021`, four fixed stress tests used 21–28% less audit CPU time, 13–15% less peak evaluator memory and 5–6% less peak worker memory. Fault paths and audit decisions matched exactly. Added regression tests for model construction, pruning and tie-breaking.
 
 ## 0.3.0b1
 

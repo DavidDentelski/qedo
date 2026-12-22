@@ -2512,6 +2512,7 @@ struct DPTelemetry {
 };
 
 struct DPWorkspaceV2 {
+    std::vector<std::uint64_t> pair_slots;
     std::vector<double> tmp_plm0, tmp_plo0, tmp_plo1, tmp_sc0, tmp_sc1;
     std::vector<std::uint8_t> tmp_ok0, tmp_ok1;
     std::vector<double> tmp_br0;
@@ -2759,10 +2760,23 @@ DecodeResult decode_guided_v2_impl(
         cached_best_r = br; cached_min_r = mr; or_det_valid = true;
     };
 
+    // At most four detector bits per block. Cache the two score changes
+    // indexed by the open bits, with the syndrome already folded in.
     struct TouchPre {
-        const float* lb; const float* la; std::uint64_t ra;
-        std::uint32_t unopen_syn; std::uint8_t tog_mask, n_open;
-        std::uint8_t open_slot[4], open_shift[4], open_pos[4], open_syn[4];
+        struct DeltaPair { float no, tog; };
+        DeltaPair changes[16];
+        std::uint8_t reach[16];
+        std::uint8_t n_open;
+        std::uint8_t open_slot[4], open_shift[4], open_pos[4];
+
+        unsigned pattern(const Key4& key) const noexcept {
+            unsigned value = 0;
+            for (unsigned u = 0; u < n_open; ++u) {
+                const auto bit = (key.det[open_slot[u]] >> open_shift[u]) & 1U;
+                value |= static_cast<unsigned>(bit) << open_pos[u];
+            }
+            return value;
+        }
     };
     TouchPre tpre[8];
     TrackAudit *audit=audit_ctx;
@@ -2856,41 +2870,54 @@ DecodeResult decode_guided_v2_impl(
         tel.transition_evals += toggle_finite ? (2ULL * n_par) : n_par;
         phys_shift += p_no_const;
 
-        const int nt_clamped = std::min(n_touch, 8);
-        for (int ti = 0; ti < nt_clamped; ++ti) {
-            const int gti = ct_beg + ti; const KikuchiColTouch& ct = plan.col_touches[static_cast<std::size_t>(gti)];
-            TouchPre& tp = tpre[ti];
-            tp.lb = logp_base + ct.logp_off; tp.la = tp.lb + (1U << ct.n_bits);
-            tp.ra = reach_base[static_cast<std::size_t>(ct.table_off + 1)];
-            tp.unopen_syn = sd.touch_unopen_syn[static_cast<std::size_t>(gti)];
-            tp.tog_mask = ct.tog_mask; tp.n_open = ct.n_open;
-            const std::uint8_t* osyn = sd.touch_open_syn.data() + static_cast<std::size_t>(gti) * 4U;
-            for (int u = 0; u < static_cast<int>(ct.n_open); ++u) {
-                tp.open_slot[u] = static_cast<std::uint8_t>(ct.open_slot[static_cast<std::size_t>(u)]);
-                tp.open_shift[u] = ct.open_shift[static_cast<std::size_t>(u)];
-                tp.open_pos[u] = ct.open_pos[static_cast<std::size_t>(u)];
-                tp.open_syn[u] = osyn[u];
+        bool full_reach = true;
+        if (n_touch <= 8) {
+            for (int ti = 0; ti < n_touch; ++ti) {
+                const int gti = ct_beg + ti;
+                const auto& ct = plan.col_touches[static_cast<std::size_t>(gti)];
+                auto& tp = tpre[ti];
+                tp.n_open = ct.n_open;
+                unsigned base = sd.touch_unopen_syn[gti];
+                for (unsigned u = 0; u < ct.n_open; ++u) {
+                    tp.open_slot[u] = static_cast<std::uint8_t>(ct.open_slot[u]);
+                    tp.open_shift[u] = ct.open_shift[u];
+                    tp.open_pos[u] = ct.open_pos[u];
+                    base |= unsigned(sd.touch_open_syn[4 * gti + u]) << ct.open_pos[u];
+                }
+                const auto ra = reach_base[ct.table_off + 1];
+                const unsigned states = 1U << ct.n_bits;
+                const float* before = logp_base + ct.logp_off;
+                const float* after = before + states;
+                full_reach &= !reach_prune || (ra & ((1ULL << states) - 1)) == (1ULL << states) - 1;
+                for (unsigned bits = 0; bits < states; ++bits) {
+                    const unsigned no = bits ^ base, tog = no ^ ct.tog_mask;
+                    tp.changes[bits] = {after[no] - before[no], after[tog] - before[no]};
+                    tp.reach[bits] = static_cast<std::uint8_t>(((ra >> no) & 1U) | (((ra >> tog) & 1U) << 1));
+                }
             }
         }
 
-        auto eval_touch = [&](const Key4& pkey, double base_plo, bool& no_ok, bool& tog_ok, double& no_plo, double& tog_plo) noexcept {
-            no_plo = base_plo; tog_plo = base_plo;
+        auto eval_touch = [&](const Key4& pkey, double base_plo, bool& no_ok, bool& tog_ok,
+                              double& no_plo, double& tog_plo) noexcept {
+            no_plo = base_plo;
+            tog_plo = base_plo;
+            if (full_reach) {
+                for (int ti = 0; ti < n_touch; ++ti) {
+                    const auto& tp = tpre[ti];
+                    const auto d = tp.changes[tp.pattern(pkey)];
+                    no_plo += d.no;
+                    tog_plo += d.tog;
+                }
+                return;
+            }
             for (int ti = 0; ti < n_touch; ++ti) {
-                const TouchPre& tp = tpre[ti];
-                std::uint32_t pat_b = tp.unopen_syn;
-                for (int u = 0; u < static_cast<int>(tp.n_open); ++u) {
-                    const std::uint32_t bit = static_cast<std::uint32_t>((pkey.det[tp.open_slot[u]] >> tp.open_shift[u]) & 1ULL) ^ tp.open_syn[u];
-                    pat_b |= (bit << tp.open_pos[u]);
-                }
-                const std::uint32_t pat_tog = pat_b ^ tp.tog_mask;
-                if (reach_prune) {
-                    if (no_ok && !((tp.ra >> pat_b) & 1ULL)) no_ok = false;
-                    if (tog_ok && !((tp.ra >> pat_tog) & 1ULL)) tog_ok = false;
-                    if (!no_ok && !tog_ok) return;
-                }
-                const float vb = tp.lb[pat_b];
-                if (no_ok) no_plo += static_cast<double>(tp.la[pat_b] - vb);
-                if (tog_ok) tog_plo += static_cast<double>(tp.la[pat_tog] - vb);
+                const auto& tp = tpre[ti];
+                const unsigned bits = tp.pattern(pkey);
+                no_ok &= (tp.reach[bits] & 1U) != 0;
+                tog_ok &= (tp.reach[bits] & 2U) != 0;
+                if (!no_ok && !tog_ok) return;
+                if (no_ok) no_plo += tp.changes[bits].no;
+                if (tog_ok) tog_plo += tp.changes[bits].tog;
             }
         };
 
@@ -3111,7 +3138,7 @@ DecodeResult decode_guided_v2_impl(
                         if (w7ws.comb_scores[a] != w7ws.comb_scores[b]) return w7ws.comb_scores[a] > w7ws.comb_scores[b];
                         return w7ws.comb_ids[a] < w7ws.comb_ids[b];
                     };
-                    pm3::pm3_prune_scores_histogram_exact(w7ws.comb_scores.data(), n_ad, K, best_sc_final, Delta, w7ws.comb_surv, w7ws.comb_crit, w7ws.comb_bins, better_c);
+                    pm3::pm3_prune_scores_histogram_prefiltered(w7ws.comb_scores.data(), n_ad, K, best_sc_final, w7ws.comb_surv, w7ws.comb_crit, w7ws.comb_bins, better_c);
                     const std::size_t n_surv = w7ws.comb_surv.size();
                     next_keys.resize(n_surv); next_hashes.resize(n_surv); next_plm.resize(n_surv); next_plo.resize(n_surv);
                     if constexpr (TrackWitness) { ws.next_br_lp.resize(n_surv); ws.next_dag.resize(n_surv); }
@@ -3159,6 +3186,120 @@ DecodeResult decode_guided_v2_impl(
                 tel.total_post_states += cur_keys.size();
                 if (cur_keys.size() > tel.max_post_states) tel.max_post_states = static_cast<std::uint32_t>(cur_keys.size());
                 continue;
+            }
+        }
+
+        // With unchanged detector slots, each parent emits itself and itself
+        // XOR the column. Only two parents can produce the same pair. Keep the
+        // general sweep's first-seen order, including exact score ties.
+        if constexpr (TrackWitness) {
+            if (!audit && !use_fp1 && hash_id && toggle_finite && n_touch <= 8 &&
+                n_par >= 32 && n_par <= 0x7fffffffU) {
+                const auto delta_hash = pm3::pm3_active4_col_delta_hash<LogicalLimbs>(column, n_log);
+                auto& pairs = w7ws.pair_slots;
+                const std::size_t slots = pm3::pm3_next_pow2_cap(n_par);
+                pairs.assign(slots, 0);
+                gm_plm.resize(2 * n_par);
+                gm_plo.resize(2 * n_par);
+                auto& winner = ws.gm_dag;
+                winner.resize(2 * n_par);
+
+                // Low bit selects the branch. Materialize a key only to verify
+                // a hash match, break a score tie or retain a survivor.
+                auto child = [&](std::uint32_t id) {
+                    Key4 key = cur_keys[id >> 1];
+                    if (id & 1U) {
+                        logical_xor_inplace(key.logical, column.toggle_logical, n_log);
+                        apply_active_toggle_to_child_active4(key, column);
+                    }
+                    return key;
+                };
+                auto branch = [&](std::uint32_t id) {
+                    const double value = ws.cur_br_lp[id >> 1];
+                    return (id & 1U) ? value + p_tog_lo : value;
+                };
+                std::size_t count = 0;
+                bool complete = delta_hash != 0;
+                for (std::uint32_t u = 0; complete && u < n_par; ++u) {
+                    double p0, p1;
+                    bool no = true, tog = true;
+                    eval_touch(cur_keys[u], cur_plo[u], no, tog, p0, p1);
+                    if (!no || !tog) {
+                        // Incomplete pairs require the general merge below.
+                        complete = false;
+                        break;
+                    }
+
+                    const auto h = cur_hashes[u];
+                    const auto other = h ^ delta_hash;
+                    std::size_t slot = std::min(h, other) & (slots - 1);
+                    for (;;) {
+                        const std::uint64_t entry = pairs[slot];
+                        if (!entry) {
+                            pairs[slot] = (std::uint64_t{u} << 32) | (count + 1);
+                            gm_plm[count] = cur_plm[u];
+                            gm_plm[count + 1] = cur_plm[u] + p_tog_lo;
+                            gm_plo[count] = p0;
+                            gm_plo[count + 1] = p1;
+                            winner[count] = 2 * u;
+                            winner[count + 1] = 2 * u + 1;
+                            count += 2;
+                            break;
+                        }
+                        const auto v = static_cast<std::uint32_t>(entry >> 32);
+                        if (cur_hashes[v] == other &&
+                            active4_key_equal_after(cur_keys[v], child(2 * u + 1), column, n_log)) {
+                            const auto a = static_cast<std::uint32_t>(entry) - 1;
+                            gm_plm[a] = pm3::pm3_logaddexp(gm_plm[a], cur_plm[u] + p_tog_lo);
+                            gm_plm[a + 1] = pm3::pm3_logaddexp(gm_plm[a + 1], cur_plm[u]);
+                            if (branch(2 * u + 1) > branch(winner[a])) winner[a] = 2 * u + 1;
+                            if (branch(2 * u) > branch(winner[a + 1])) winner[a + 1] = 2 * u;
+                            break;
+                        }
+                        slot = (slot + 1) & (slots - 1);
+                    }
+                }
+                if (complete) {
+                    gm_scores.resize(count);
+                    double best = -std::numeric_limits<double>::infinity();
+                    for (std::size_t i = 0; i < count; ++i) {
+                        gm_scores[i] = gm_plm[i] + gm_plo[i];
+                        best = std::max(best, gm_scores[i]);
+                    }
+                    auto better = [&](std::uint32_t a, std::uint32_t b) {
+                        if (gm_scores[a] != gm_scores[b]) return gm_scores[a] > gm_scores[b];
+                        if (gm_plm[a] != gm_plm[b]) return gm_plm[a] > gm_plm[b];
+                        return active4_key_less_after(child(winner[a]), child(winner[b]), column, n_log);
+                    };
+                    std::size_t admitted = 0;
+                    pm3::pm3_prune_scores_histogram_exact(gm_scores.data(), count, K, best, Delta,
+                        ab.surv, ab.crit_buf, ab.bin_buf, better, &admitted);
+                    tel.max_after_delta = std::max(tel.max_after_delta, static_cast<std::uint32_t>(admitted));
+                    if (K > 0 && admitted > static_cast<std::size_t>(K)) ++tel.cap_cols;
+
+                    const std::size_t n = ab.surv.size();
+                    next_keys.resize(n); next_hashes.resize(n);
+                    next_plm.resize(n); next_plo.resize(n);
+                    ws.next_br_lp.resize(n); ws.next_dag.resize(n);
+                    for (std::size_t i = 0; i < n; ++i) {
+                        const auto a = ab.surv[i];
+                        const auto id = winner[a];
+                        next_keys[i] = child(id);
+                        next_hashes[i] = cur_hashes[id >> 1] ^ ((id & 1U) ? delta_hash : 0);
+                        next_plm[i] = gm_plm[a];
+                        next_plo[i] = gm_plo[a];
+                        ws.next_br_lp[i] = branch(id);
+                        const auto parent = ws.cur_dag[id >> 1];
+                        ws.next_dag[i] = (id & 1U) ? paths.append(parent, col_orig) : parent;
+                    }
+                    or_det_valid = false;
+                    cur_keys.swap(next_keys); cur_hashes.swap(next_hashes);
+                    cur_plm.swap(next_plm); cur_plo.swap(next_plo);
+                    ws.cur_br_lp.swap(ws.next_br_lp); ws.cur_dag.swap(ws.next_dag);
+                    tel.total_post_states += n;
+                    tel.max_post_states = std::max(tel.max_post_states, static_cast<std::uint32_t>(n));
+                    continue;
+                }
             }
         }
 
@@ -3316,17 +3457,11 @@ DecodeResult decode_guided_v2_impl(
             if (gm_plm[a] != gm_plm[b]) return gm_plm[a] > gm_plm[b];
             return active4_key_less_after(gm_keys[a], gm_keys[b], column, n_log);
         };
-        const double cutoff = best_score - Delta;
-        ab.crit_buf.clear(); ab.crit_buf.reserve(n_gm);
-        for (std::size_t idx = 0; idx < n_gm; ++idx) if (gm_scores[idx] >= cutoff) ab.crit_buf.push_back(static_cast<std::uint32_t>(idx));
-        const std::size_t n_ad = ab.crit_buf.size();
+        std::size_t n_ad = 0;
+        pm3::pm3_prune_scores_histogram_exact(gm_scores.data(), n_gm, K, best_score, Delta,
+            ab.surv, ab.crit_buf, ab.bin_buf, better_gm, &n_ad);
         if (n_ad > tel.max_after_delta) tel.max_after_delta = static_cast<std::uint32_t>(n_ad);
-        if (K > 0 && n_ad > static_cast<std::size_t>(K)) {
-            ++tel.cap_cols;
-            pm3::pm3_prune_scores_histogram_exact(gm_scores.data(), n_gm, K, best_score, Delta, ab.surv, ab.crit_buf, ab.bin_buf, better_gm);
-        } else {
-            ab.surv.swap(ab.crit_buf);
-        }
+        if (K > 0 && n_ad > static_cast<std::size_t>(K)) ++tel.cap_cols;
 
         const std::size_t n_surv = ab.surv.size();
         if(audit){

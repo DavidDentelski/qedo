@@ -68,18 +68,20 @@ The commands `--decoder gf` (GF-default) and `--decoder gf256` (GF-all) run [Gui
 
 The default one-sided confidence is 95% for one fixed evaluation. Select the decoder, circuit, width, shot count and confidence allocation in advance. Use fresh data for confirmation after tuning. Zero failures leave the relative improvement unresolved. The current implementation supports compatible Stim detector error models with 1–12 logical observables. A direct audit needs simulated fault histories. Hardware syndromes alone are insufficient.
 
-### Memory use during reconstruction
+### Audit CPU time and memory
 
-Some audits reconstruct fault paths to decide which regions to examine. The evaluator now delays storing new path links until candidates survive pruning and periodically discards unreachable links.
+Some audits reconstruct fault paths to decide which regions to examine. Storing path links only for surviving candidates and discarding unreachable links reduced peak worker memory by **62–73%** in the first set of four stress tests.
 
-On four fixed inputs at audit width 8,192, this reduced measured peak memory by **62–73%**. The reconstructed paths and audit decisions matched the previous evaluator exactly on all four inputs.
+The evaluator now also pairs branches that can reach the same state, reuses block scores and skips unused lookup tables. Compared with `0bc8021`, which already includes the first optimization, these changes cut **audit CPU time by 21–28%** and **peak worker memory by a further 5–6%**. Reconstruction alone used 34–42% less CPU time. All four comparisons produced identical fault paths and audit decisions.
 
-| Stress test | Previous | Optimized |
-|---|---:|---:|
-| Distance-7 merge/split, XX and ZZ | 5.1–5.4 GiB | 1.5 GiB |
-| Distance-5 lattice-surgery CNOT, X and Z | 3.2 GiB | 1.2 GiB |
+| Stress test | Audit CPU (seconds) | Peak evaluator memory (MiB) | Peak worker memory (MiB) |
+|---|---:|---:|---:|
+| Distance-7 merge/split, XX | 72.32 → 57.11 | 608 → 516 | 1,533 → 1,441 |
+| Distance-7 merge/split, ZZ | 58.86 → 45.92 | 599 → 508 | 1,523 → 1,432 |
+| Distance-5 lattice-surgery CNOT, X | 62.97 → 45.12 | 502 → 434 | 1,242 → 1,175 |
+| Distance-5 lattice-surgery CNOT, Z | 52.44 → 38.99 | 503 → 435 | 1,243 → 1,176 |
 
-Each measurement sums the peak resident memory of the evaluator and the public decoder on Linux. The processes can peak at different times. These tests forced reconstruction on one input per circuit, so memory savings on ordinary runs may differ.
+Each row compares the two builds side by side on one fixed input in WSL2 at audit width 8,192. CPU time excludes setup and prediction. Worker memory sums the peak resident memory of the evaluator and the unchanged public Guided Frontier decoder, which can peak at different times. These tests forced reconstruction. Many ordinary shots finish earlier, so whole-run savings may differ.
 
 ## Fresh confirmation with public shot-level outputs
 
