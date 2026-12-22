@@ -376,7 +376,8 @@ def figures(dest, index, section):
     )
     limit = max(0.06, xmax * 1.08)
     for ax, d, color in zip(axes, ARMS, palette, strict=True):
-        ax.set_title(d, loc="left", color=color, weight="bold", fontsize=13, pad=10)
+        name = {"GF256": "GF-all"}.get(d, d)
+        ax.set_title(name, loc="left", color=color, weight="bold", fontsize=13, pad=10)
         ax.set_axisbelow(True)
         ax.set_xlim(0, limit)
         ax.set_ylim(len(keys) - 0.45, -0.55)
@@ -413,7 +414,7 @@ def figures(dest, index, section):
         color=INK,
         fontsize=11,
     )
-    fig.text(0.975, 0.035, "QEC Audit    /    Reanalysis", color=GREY, fontsize=9, ha="right")
+    fig.text(0.975, 0.035, "QEDO    /    Reanalysis", color=GREY, fontsize=9, ha="right")
     fig.savefig(
         dest / ("main-bounds.png" if primary else "secondary-bounds.png"),
         dpi=180,

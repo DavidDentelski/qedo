@@ -68,20 +68,17 @@ The commands `--decoder gf` (GF-default) and `--decoder gf256` (GF-all) run [Gui
 
 The default one-sided confidence is 95% for one fixed evaluation. Select the decoder, circuit, width, shot count and confidence allocation in advance. Use fresh data for confirmation after tuning. Zero failures leave the relative improvement unresolved. The current implementation supports compatible Stim detector error models with 1–12 logical observables. A direct audit needs simulated fault histories. Hardware syndromes alone are insufficient.
 
-### Audit CPU time and memory
+### Audit cost
 
-Some audits reconstruct fault paths to decide which regions to examine. Storing path links only for surviving candidates and discarding unreachable links reduced peak worker memory by **62–73%** in the first set of four stress tests.
+The audit runs only on failures. At the default width 8,192, with 300 failures per setting at p = 0.3% and one core per audit:
 
-The evaluator now also pairs branches that can reach the same state, reuses block scores and skips unused lookup tables. Compared with `0bc8021`, which already includes the first optimization, these changes cut **audit CPU time by 21–28%** and **peak worker memory by a further 5–6%**. Reconstruction alone used 34–42% less CPU time. All four comparisons produced identical fault paths and audit decisions.
+| Circuit | Audit CPU per shot | Peak evaluator memory |
+|---|---:|---:|
+| Surface code, d = 9 | 0.06 ms | 0.2 GiB |
+| XYZ color code, d = 9 | 1.8 ms | 0.2 GiB |
+| BB72 | 1.5 ms | 0.3 GiB |
 
-| Stress test | Audit CPU (seconds) | Peak evaluator memory (MiB) | Peak worker memory (MiB) |
-|---|---:|---:|---:|
-| Distance-7 merge/split, XX | 72.32 → 57.11 | 608 → 516 | 1,533 → 1,441 |
-| Distance-7 merge/split, ZZ | 58.86 → 45.92 | 599 → 508 | 1,523 → 1,432 |
-| Distance-5 lattice-surgery CNOT, X | 62.97 → 45.12 | 502 → 434 | 1,242 → 1,175 |
-| Distance-5 lattice-surgery CNOT, Z | 52.44 → 38.99 | 503 → 435 | 1,243 → 1,176 |
-
-Each row compares the two builds side by side on one fixed input in WSL2 at audit width 8,192. CPU time excludes setup and prediction. Worker memory sums the peak resident memory of the evaluator and the unchanged public Guided Frontier decoder, which can peak at different times. These tests forced reconstruction. Many ordinary shots finish earlier, so whole-run savings may differ.
+The heaviest audits, on large operation circuits such as distance-7 merge/split, take under a minute of CPU and about 1.4 GiB per worker including the public decoder. At width 131,072 the heaviest audits we ran stayed under 0.4 GiB.
 
 ## Fresh confirmation with public shot-level outputs
 
