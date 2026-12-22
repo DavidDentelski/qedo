@@ -1,6 +1,6 @@
 # Independent confirmation with fresh seeds
 
-**Publication timing.** The plan and seeds first appeared publicly [in the same commit as the results](https://github.com/DavidDentelski/qec-audit/commit/fb8ddbc8d37d4f1ed4a81cbacc8a98f0c6c3a823), so the public record cannot establish that the seeds were fixed before this run.
+**Publication timing.** The plan and seeds first appeared publicly [in the same commit as the results](https://github.com/DavidDentelski/qedo/commit/fb8ddbc8d37d4f1ed4a81cbacc8a98f0c6c3a823), so the public record cannot establish that the seeds were fixed before this run.
 
 [Results](RESULTS.md) · [All 108 comparisons](intervals.csv) · [Plan and seeds](plan.json) · [Raw outputs](raw/) · [Checksums](SHA256SUMS)
 

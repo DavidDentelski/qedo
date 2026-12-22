@@ -7,8 +7,8 @@ This walkthrough takes about five minutes after installation. You will check an 
 Check the [Linux or WSL2 prerequisites](INSTALL.md) first. For a fresh installation, run these commands in a Linux terminal.
 
 ```bash
-git clone https://github.com/DavidDentelski/qec-audit.git
-cd qec-audit
+git clone https://github.com/DavidDentelski/qedo.git
+cd qedo
 bash install.sh
 source "$HOME/.local/share/qedo/0.4.0b1/bin/activate"
 qedo demo

@@ -2,7 +2,7 @@
 
 **Quantum Error-correction Decoder Optimality.** Formerly QEC Audit; `import qec_audit` and the `qec-audit` command still work.
 
-[![Linux checks](https://github.com/DavidDentelski/qec-audit/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/DavidDentelski/qec-audit/actions/workflows/tests.yml)
+[![Linux checks](https://github.com/DavidDentelski/qedo/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/DavidDentelski/qedo/actions/workflows/tests.yml)
 
 **How much could a better decoder reduce my logical error rate?**
 
@@ -19,8 +19,8 @@ A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative
 Use Linux x86-64 or Ubuntu on WSL2 with Python 3.12, venv, Python development headers, Git and a C++17 compiler. The CPU needs SSE4.2 and POPCNT. See the [Ubuntu setup instructions](docs/INSTALL.md) for prerequisites.
 
 ```bash
-git clone https://github.com/DavidDentelski/qec-audit.git
-cd qec-audit
+git clone https://github.com/DavidDentelski/qedo.git
+cd qedo
 bash install.sh
 source "$HOME/.local/share/qedo/0.4.0b1/bin/activate"
 qedo demo
@@ -122,6 +122,6 @@ The four [BB72 circuits](third_party/qarena/README.md) are adapted from QArena a
 
 ## Research and feedback
 
-Found a problem? [Open an issue](https://github.com/DavidDentelski/qec-audit/issues/new) with a minimal public example. The [testing guide](CONTRIBUTING.md) lists useful details and what to keep private.
+Found a problem? [Open an issue](https://github.com/DavidDentelski/qedo/issues/new) with a minimal public example. The [testing guide](CONTRIBUTING.md) lists useful details and what to keep private.
 
 See the [mathematical argument](docs/PROOF.md), [multi-bit extension](docs/FRAME_PROOF.md), [validation](docs/VALIDATION.md) and [change log](CHANGELOG.md).

@@ -8,7 +8,7 @@ QEDO was called QEC Audit until version 0.4.0b1. The installer below sets up bot
 
 | Where | Name | Example after installation |
 |---|---|---|
-| GitHub repository | `qec-audit` | `git clone https://github.com/DavidDentelski/qec-audit.git` |
+| GitHub repository | `qedo` | `git clone https://github.com/DavidDentelski/qedo.git` |
 | Terminal command | `qedo` | `qedo demo` |
 | Installed Python distribution | `qedo` | `python -m pip show qedo` |
 | Python import | `qedo` | `import qedo as qa` |
@@ -25,8 +25,8 @@ sudo apt install git python3.12-venv python3.12-dev build-essential
 Then run the installer from the project root. If you already have the source, skip the clone and change to its directory.
 
 ```bash
-git clone https://github.com/DavidDentelski/qec-audit.git
-cd qec-audit
+git clone https://github.com/DavidDentelski/qedo.git
+cd qedo
 bash install.sh
 ```
 

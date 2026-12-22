@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite QEDO, its version and the decoder implementations you use."
 title: "QEDO: Quantum Error-correction Decoder Optimality"
-repository-code: "https://github.com/DavidDentelski/qec-audit"
+repository-code: "https://github.com/DavidDentelski/qedo"
 type: software
 authors:
   - given-names: "David"
