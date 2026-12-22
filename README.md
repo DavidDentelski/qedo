@@ -68,6 +68,19 @@ The commands `--decoder gf` (GF-default) and `--decoder gf256` (GF-all) run [Gui
 
 The default one-sided confidence is 95% for one fixed evaluation. Select the decoder, circuit, width, shot count and confidence allocation in advance. Use fresh data for confirmation after tuning. Zero failures leave the relative improvement unresolved. The current implementation supports compatible Stim detector error models with 1–12 logical observables. A direct audit needs simulated fault histories. Hardware syndromes alone are insufficient.
 
+### Memory use during reconstruction
+
+Some audits reconstruct fault paths to decide which regions to examine. The evaluator now delays storing new path links until candidates survive pruning and periodically discards unreachable links.
+
+On four fixed inputs at audit width 8,192, this reduced measured peak memory by **62–73%**. The reconstructed paths and audit decisions matched the previous evaluator exactly on all four inputs.
+
+| Stress test | Previous | Optimized |
+|---|---:|---:|
+| Distance-7 merge/split, XX and ZZ | 5.1–5.4 GiB | 1.5 GiB |
+| Distance-5 lattice-surgery CNOT, X and Z | 3.2 GiB | 1.2 GiB |
+
+Each measurement sums the peak resident memory of the evaluator and the public decoder on Linux. The processes can peak at different times. These tests forced reconstruction on one input per circuit, so memory savings on ordinary runs may differ.
+
 ## Fresh confirmation with public shot-level outputs
 
 On **6,130,000 new trials** across the same 18 nominal-distance-5 settings, the paired upper bound fell below 5% for **GF-all in 18/18** and **GF-default in 12/18**. Separate binomial bounds passed in **0/18** for each. The surface circuits have distance 5 and the XYZ color circuits have distance 3.
