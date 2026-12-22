@@ -888,9 +888,11 @@ inline void pm3_prune_scores_histogram_exact(
     std::vector<std::uint32_t>& survivor_indices,
     std::vector<std::uint32_t>& crit_indices,
     std::vector<std::uint8_t>& bin_buf,
-    BetterIdxFn&& better_idx
+    BetterIdxFn&& better_idx,
+    std::size_t* admitted = nullptr
 ) {
     survivor_indices.clear();
+    if (admitted) *admitted = 0;
     if (n == 0) return;
 
     const double cutoff = best_score - Delta;
@@ -899,6 +901,7 @@ inline void pm3_prune_scores_histogram_exact(
         for (std::size_t i = 0; i < n; ++i) {
             if (scores[i] >= cutoff) survivor_indices.push_back(static_cast<std::uint32_t>(i));
         }
+        if (admitted) *admitted = survivor_indices.size();
         return;
     }
 
@@ -913,6 +916,7 @@ inline void pm3_prune_scores_histogram_exact(
         }
     }
 
+    if (admitted) *admitted = crit_indices.size();
     const std::uint32_t total_valid = static_cast<std::uint32_t>(crit_indices.size());
     if (total_valid <= static_cast<std::uint32_t>(K)) {
         survivor_indices.swap(crit_indices);

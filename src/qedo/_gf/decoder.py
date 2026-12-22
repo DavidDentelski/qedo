@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import struct
 import math
 import time
 from dataclasses import dataclass
@@ -126,22 +127,19 @@ def _hash_ordered_faults(spec: dict[str, Any]) -> tuple[str, int, int]:
     h = hashlib.sha256()
     max_bits = 0
     max_limbs = 0
+    # Pack the same length-prefixed little-endian words in one operation.
+    nd, nl = spec["n_limbs"], spec["n_logical_limbs"]
+    record = struct.Struct(f"<I{nd}QI{nl}Q")
+    previous = None
     for col in spec["columns"]:
         dl = col["toggle_detector_limbs"]
         ll = col["toggle_logical_limbs"]
+        h.update(record.pack(nd, *dl, nl, *ll))
         al = col["active_limbs"]
-        h.update(len(dl).to_bytes(4, "little"))
-        for w in dl:
-            h.update(int(w).to_bytes(8, "little"))
-        h.update(len(ll).to_bytes(4, "little"))
-        for w in ll:
-            h.update(int(w).to_bytes(8, "little"))
-        bits = sum(int(w).bit_count() for w in al)
-        limbs = sum(1 for w in al if w != 0)
-        if bits > max_bits:
-            max_bits = bits
-        if limbs > max_limbs:
-            max_limbs = limbs
+        if al is not previous:
+            max_bits = max(max_bits, sum(w.bit_count() for w in al))
+            max_limbs = max(max_limbs, sum(w != 0 for w in al))
+            previous = al
     return h.hexdigest(), max_bits, max_limbs
 
 
@@ -317,12 +315,10 @@ class FrontierDecoder:
 
         fwd_order, rev_order = _round_anchored_target_orders(work_model)
         spec_a_fwd = build_frontier_spec(
-            work_model.D_A, work_model.O_A, p_a_small, column_order=fwd_order
+            work_model.D_A, work_model.O_A, p_a_small, column_order=fwd_order, v2_only=True
         )
         # Modified 2026-12-17. Free each Python spec as soon as its native model is ready.
         fwd_sha, fwd_ma_bits, fwd_ma_limbs = _hash_ordered_faults(spec_a_fwd)
-        if work_model.D_A.shape[1] > 60_000:
-            spec_a_fwd["gf_paper_skip_legacy_patterns"] = True
         handle_fwd = _native.make_guided_model(spec_a_fwd)
         del spec_a_fwd
         spec_a_bwd = build_frontier_spec(
@@ -331,10 +327,9 @@ class FrontierDecoder:
             p_a_small,
             reverse=True,
             column_order=rev_order,
+            v2_only=True,
         )
         rev_sha, rev_ma_bits, rev_ma_limbs = _hash_ordered_faults(spec_a_bwd)
-        if work_model.D_A.shape[1] > 60_000:
-            spec_a_bwd["gf_paper_skip_legacy_patterns"] = True
         self._ha = [handle_fwd, _native.make_guided_model(spec_a_bwd)]
         del spec_a_bwd
         self._eng = _make_native_engine(work_model)

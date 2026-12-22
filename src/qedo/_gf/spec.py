@@ -1306,6 +1306,7 @@ def build_frontier_spec(
     priors: np.ndarray,
     *,
     reverse: bool = False,
+    v2_only: bool = False,
     column_order: list[int] | None = None,
 ) -> dict[str, Any]:
     """Build a bandwidth-optimized deadline-ordered native Frontier spec from (D, L, priors)."""
@@ -1365,23 +1366,26 @@ def build_frontier_spec(
             ord_first[r] = min(ord_first[r], step)
             ord_last[r] = max(ord_last[r], step)
 
-    det_steps: list[list[tuple[int, float]]] = [[] for _ in range(n_det)]
-    for step, j in enumerate(perm):
-        pj = float(p_arr[j])
-        for r in col_dets[j]:
-            det_steps[r].append((step, pj))
+    # The evaluator uses block lookahead, never per-detector legacy scores.
+    if not v2_only:
+        det_steps: list[list[tuple[int, float]]] = [[] for _ in range(n_det)]
+        for step, j in enumerate(perm):
+            pj = float(p_arr[j])
+            for r in col_dets[j]:
+                det_steps[r].append((step, pj))
 
-    before_logodds: dict[tuple[int, int], float] = {}
-    after_logodds: dict[tuple[int, int], float] = {}
-    for r in range(n_det):
-        odd = 0.0
-        for step, pj in reversed(det_steps[r]):
-            after_logodds[(step, r)] = math.log(odd / (1.0 - odd)) if odd else -math.inf
-            odd += (1.0 - 2.0 * odd) * pj
-            before_logodds[(step, r)] = math.log(odd / (1.0 - odd)) if odd else -math.inf
+        before_logodds: dict[tuple[int, int], float] = {}
+        after_logodds: dict[tuple[int, int], float] = {}
+        for r in range(n_det):
+            odd = 0.0
+            for step, pj in reversed(det_steps[r]):
+                after_logodds[(step, r)] = math.log(odd / (1.0 - odd)) if odd else -math.inf
+                odd += (1.0 - 2.0 * odd) * pj
+                before_logodds[(step, r)] = math.log(odd / (1.0 - odd)) if odd else -math.inf
 
     zero_limbs = (0,) * n_limbs
     active_mask = 0
+    active_limbs = zero_limbs
     columns_spec: list[dict[str, Any]] = []
 
     for step, j in enumerate(perm):
@@ -1402,18 +1406,21 @@ def build_frontier_spec(
         for r in rows:
             bit = 1 << r
             toggle_mask |= bit
-            if ord_first[r] < step:
+            if not v2_only and ord_first[r] < step:
                 b_limbs.append(r // 64)
                 b_bits.append(1 << (r % 64))
                 b_par.append(before_logodds[(step, r)])
             if ord_last[r] == step:
                 close_mask |= bit
-            else:
+            elif not v2_only:
                 a_limbs.append(r // 64)
                 a_bits.append(1 << (r % 64))
                 a_par.append(after_logodds[(step, r)])
 
-        active_mask = (active_mask | toggle_mask) & (~close_mask)
+        updated = (active_mask | toggle_mask) & ~close_mask
+        if updated != active_mask:
+            active_mask = updated
+            active_limbs = _mask_to_limbs(active_mask, n_limbs)
 
         columns_spec.append(
             {
@@ -1422,20 +1429,22 @@ def build_frontier_spec(
                 "toggle_logodds": logodds,
                 "toggle_detector_limbs": _mask_to_limbs(toggle_mask, n_limbs),
                 "toggle_logical_limbs": _mask_to_limbs(col_obs_mask[j], n_logical_limbs),
-                "close_limbs": _mask_to_limbs(close_mask, n_limbs),
-                "active_limbs": _mask_to_limbs(active_mask, n_limbs),
+                "close_limbs": _mask_to_limbs(close_mask, n_limbs) if close_mask else zero_limbs,
+                "active_limbs": active_limbs,
                 "before_limbs": tuple(b_limbs),
                 "before_bits": tuple(b_bits),
                 "before_parity": tuple(b_par),
                 "after_limbs": tuple(a_limbs),
                 "after_bits": tuple(a_bits),
                 "after_parity": tuple(a_par),
-                "completion_constraint_active_limbs": zero_limbs,
-                "completion_constraint_syndrome_limbs": zero_limbs,
             }
         )
 
-    return {
+        if not v2_only:
+            columns_spec[-1]["completion_constraint_active_limbs"] = zero_limbs
+            columns_spec[-1]["completion_constraint_syndrome_limbs"] = zero_limbs
+
+    spec = {
         "num_detectors": int(n_det),
         "num_observables": int(n_obs),
         "n_limbs": int(n_limbs),
@@ -1444,6 +1453,9 @@ def build_frontier_spec(
         "force_full_key": False,
         "columns": columns_spec,
     }
+    if v2_only:
+        spec["gf_paper_skip_legacy_patterns"] = True
+    return spec
 
 
 def build_kikuchi_blocks(
