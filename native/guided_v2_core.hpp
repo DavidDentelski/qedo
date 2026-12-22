@@ -39,6 +39,8 @@
 #include <utility>
 #include <vector>
 
+#include "witness_paths.hpp"
+
 #if defined(__ARM_NEON) || defined(__aarch64__)
 #include <arm_neon.h>
 #define GF_V2_NEON 1
@@ -2720,11 +2722,7 @@ DecodeResult decode_guided_v2_impl(
         ws.dag_arena.push_back(pm3::PM3DagNode{0U, -1});
     }
 
-    auto alloc_dag = [&](std::uint32_t parent_dag, int orig_col) -> std::uint32_t {
-        const std::uint32_t idx = static_cast<std::uint32_t>(ws.dag_arena.size());
-        ws.dag_arena.push_back(pm3::PM3DagNode{parent_dag, static_cast<std::int32_t>(orig_col)});
-        return idx;
-    };
+    WitnessPaths paths(ws.dag_arena);
 
     double phys_shift = 0.0, plo_shift = 0.0;
 
@@ -2777,6 +2775,7 @@ DecodeResult decode_guided_v2_impl(
     }
 
     for (std::size_t t = 0; t < n_cols; ++t) {
+        if constexpr (TrackWitness) paths.compact_if_needed(ws.cur_dag);
         const Column& column = model.columns[t];
         const int col_orig = column.original_column_index;
         const std::size_t n_par = cur_keys.size();
@@ -3036,7 +3035,7 @@ DecodeResult decode_guided_v2_impl(
                                             const double cand_br = ws.cur_br_lp[v] + p_tog_lo;
                                             if (cand_br > br0_mut[u]) {
                                                 br0_mut[u] = cand_br;
-                                                dag0_mut[u] = alloc_dag(ws.cur_dag[v], col_orig);
+                                                dag0_mut[u] = paths.append(ws.cur_dag[v], col_orig);
                                             }
                                         }
                                         const double ns0 = plm0_mut[u] + plo0_p[u];
@@ -3100,7 +3099,7 @@ DecodeResult decode_guided_v2_impl(
                         next_plm[dst] = cplm_p[ui] + p_tog_lo; next_plo[dst] = plo1_p[ui];
                         if constexpr (TrackWitness) {
                             ws.next_br_lp[dst] = ws.cur_br_lp[ui] + p_tog_lo;
-                            ws.next_dag[dst] = alloc_dag(ws.cur_dag[ui], col_orig);
+                            ws.next_dag[dst] = paths.append(ws.cur_dag[ui], col_orig);
                         }
                     }
                 } else {
@@ -3127,7 +3126,7 @@ DecodeResult decode_guided_v2_impl(
                             next_plm[i] = cplm_p[ui] + p_tog_lo; next_plo[i] = plo1_p[ui];
                             if constexpr (TrackWitness) {
                                 ws.next_br_lp[i] = ws.cur_br_lp[ui] + p_tog_lo;
-                                ws.next_dag[i] = alloc_dag(ws.cur_dag[ui], col_orig);
+                                ws.next_dag[i] = paths.append(ws.cur_dag[ui], col_orig);
                             }
                         } else {
                             next_hashes[i] = hash_id ? cur_hashes[ui] : pm3::pm3_active4_hash_after(next_keys[i], column, n_log);
@@ -3200,7 +3199,7 @@ DecodeResult decode_guided_v2_impl(
                         if constexpr (TrackWitness) {
                             if (br_lp > ws.gm_br_lp[idx]) {
                                 ws.gm_br_lp[idx] = br_lp;
-                                ws.gm_dag[idx] = is_tog ? alloc_dag(parent_dag, col_orig) : parent_dag;
+                                ws.gm_dag[idx] = paths.pending(parent_dag, is_tog);
                             }
                         }
                         return;
@@ -3209,7 +3208,7 @@ DecodeResult decode_guided_v2_impl(
                 take_audit(gm_keys.size(),is_tog); gm_keys.push_back(key); gm_hashes.push_back(hk); gm_plm.push_back(plm); gm_plo.push_back(plo);
                 if constexpr (TrackWitness) {
                     ws.gm_br_lp.push_back(br_lp);
-                    ws.gm_dag.push_back(is_tog ? alloc_dag(parent_dag, col_orig) : parent_dag);
+                    ws.gm_dag.push_back(paths.pending(parent_dag, is_tog));
                 }
                 if (gm_keys.size() >= kLinearMergeLimit) {
                     if (ab.dir.size() < b_cnt) { ab.dir.assign(b_cnt, 0ULL); ab.dir_gen = 1U; }
@@ -3234,7 +3233,7 @@ DecodeResult decode_guided_v2_impl(
                     take_audit(gm_keys.size(),is_tog); gm_keys.push_back(key); gm_hashes.push_back(hk); gm_plm.push_back(plm); gm_plo.push_back(plo);
                     if constexpr (TrackWitness) {
                         ws.gm_br_lp.push_back(br_lp);
-                        ws.gm_dag.push_back(is_tog ? alloc_dag(parent_dag, col_orig) : parent_dag);
+                        ws.gm_dag.push_back(paths.pending(parent_dag, is_tog));
                     }
                     return;
                 }
@@ -3245,7 +3244,7 @@ DecodeResult decode_guided_v2_impl(
                         if constexpr (TrackWitness) {
                             if (br_lp > ws.gm_br_lp[idx]) {
                                 ws.gm_br_lp[idx] = br_lp;
-                                ws.gm_dag[idx] = is_tog ? alloc_dag(parent_dag, col_orig) : parent_dag;
+                                ws.gm_dag[idx] = paths.pending(parent_dag, is_tog);
                             }
                         }
                         return;
@@ -3343,7 +3342,11 @@ DecodeResult decode_guided_v2_impl(
         for (std::size_t i = 0; i < n_surv; ++i) {
             const std::uint32_t si = ab.surv[i];
             next_keys[i] = gm_keys[si]; next_hashes[i] = gm_hashes[si]; next_plm[i] = gm_plm[si]; next_plo[i] = gm_plo[si];
-            if constexpr (TrackWitness) { ws.next_br_lp[i] = ws.gm_br_lp[si]; ws.next_dag[i] = ws.gm_dag[si]; }
+            if constexpr (TrackWitness) {
+                // Materialize the winning branch only after merging and pruning.
+                ws.next_br_lp[i] = ws.gm_br_lp[si];
+                ws.next_dag[i] = paths.retain(ws.gm_dag[si], col_orig);
+            }
         }
         cur_keys.swap(next_keys); cur_hashes.swap(next_hashes); cur_plm.swap(next_plm); cur_plo.swap(next_plo);
         if constexpr (TrackWitness) { ws.cur_br_lp.swap(ws.next_br_lp); ws.cur_dag.swap(ws.next_dag); }
