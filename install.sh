@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 cd -- "$(dirname -- "$0")"
-version=0.5.0b1
+version=0.6.0b1
 dest="${QEDO_ENV:-${QEC_AUDIT_ENV:-$HOME/.local/share/qedo/$version}}"
 py="${PYTHON:-python3.12}"
 if ! command -v "$py" >/dev/null 2>&1; then

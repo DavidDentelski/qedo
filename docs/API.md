@@ -32,6 +32,35 @@ The supported experiment uses the undecomposed effective detector error model. R
 
 The JSON includes `unmarked_share` and `sampling_margin`. The latter is the upper limit minus the observed unmarked fraction. The observed share includes true headroom, possible audit slack and sampling fluctuation. It cannot identify intrinsic slack by itself. No-failure runs report null in both fields. A fixed confidence applies to a single planned result. Allocate error probability before making multiple simultaneous claims.
 
+## Failures from your own decoding
+
+Sample and decode outside QEDO, then give it only the failed shots. Sample with Stim and keep the fired faults:
+
+```python
+dem = circuit.detector_error_model()
+det, obs, err = dem.compile_sampler().sample(shots, return_errors=True)
+pred = my_decoder(det)                       # (shots, observables), 0/1
+fail = np.any(pred != obs, axis=1)
+np.savez("failures.npz", shots=shots, syndromes=det[fail], errors=err[fail],
+         truth=obs[fail], predictions=pred[fail])
+
+result = qa.audit(circuit, failures="failures.npz")
+```
+
+`failures` is an NPZ path or a mapping of arrays. `qa.audit` takes either a decoder or failures, not both. The same call is `Auditor.audit_failures(failures, ...)`.
+
+| Key | Type and meaning |
+|---|---|
+| shots | Total number of shots sampled, including those that succeeded |
+| syndromes | F × D binary detector outcomes of the failed shots |
+| errors | F × E binary fired faults, one column per error of the Stim model in flattened order, as `return_errors=True` gives them |
+| truth | F integer logical frames or F × L binary observable rows |
+| predictions | The decoder's guesses, in the same form |
+
+Options: `dem` names the Stim model you sampled from, as a `stim.DetectorErrorModel` or a path, if it is not `circuit.detector_error_model()`. A decomposed model is accepted. Its faults and probabilities must match the circuit's model. `seed` makes the marking uniforms reproducible; QEDO always draws them itself. `workers`, `confidence`, `threshold` and `label` work as in `evaluate`; `audit_width` and `engine` as for the auditor.
+
+QEDO maps faults with the same detector and logical effect to one effective fault. The parity of their draws has that fault's probability, so the mapping is exact. It refuses a row whose prediction equals its truth, a row whose faults do not reproduce its syndrome and truth, a fired fault with probability zero, and a model that differs from the circuit's. It cannot check that the shots were drawn independently from that model, or that every failure was included. The bound holds only if they were. The shot count enters only the logical error rate; the bound on headroom uses the failures alone.
+
 ## Frozen record format
 
 An evaluator can call `auditor.replay(errors=E, syndromes=S, truth=Y, uniforms=U, predictions=G)` to score previously frozen predictions without invoking a decoder. The CLI `run --records` and `build --records` instead compute predictions using a supplied decoder. Supply the following NPZ fields.

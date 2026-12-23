@@ -10,7 +10,7 @@ Check the [Linux or WSL2 prerequisites](INSTALL.md) first. For a fresh installat
 git clone https://github.com/DavidDentelski/qedo.git
 cd qedo
 bash install.sh
-source "$HOME/.local/share/qedo/0.5.0b1/bin/activate"
+source "$HOME/.local/share/qedo/0.6.0b1/bin/activate"
 qedo demo
 ```
 

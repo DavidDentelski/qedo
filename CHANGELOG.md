@@ -1,6 +1,10 @@
 # Changes
 
-## Unreleased (0.5.0b1)
+## Unreleased (0.6.0b1)
+
+- `qa.audit(circuit, failures=...)` audits failures sampled and decoded outside QEDO. Give the shot count and, for each failed shot, its syndrome, the faults that fired (from Stim's `return_errors=True`), the true logical flips and the decoder's guess. QEDO maps Stim's faults to its own, checks that they reproduce each syndrome and truth, and draws the marking uniforms itself. The standard call with a decoder is unchanged. See `examples/offline_decoder.py` and `Auditor.audit_failures`.
+
+## 0.5.0b1
 
 - With public GF and several workers, one decoder is built and shared by all workers instead of one copy each, and each failure is audited as its own job. Repeated syndromes are decoded once. Draws, predictions, marks and counts are unchanged; `share_decoder=False` or `--no-share-decoder` restores one copy per worker.
 

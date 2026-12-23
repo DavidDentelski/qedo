@@ -1,5 +1,6 @@
 """One fixed experiment at a time. Batches have independent, stable random streams."""
 
+from collections.abc import Mapping
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import nullcontext
 import importlib.metadata
@@ -17,7 +18,7 @@ from scipy.sparse import csr_matrix
 from ._gf import _native
 from .public import PublicGF, identity
 from . import _storage as store
-from ._model import Model, binary, circuit_text, integer, labels
+from ._model import Model, binary, circuit_text, integer, labels, verify
 from ._result import Result, counts, probability
 
 
@@ -194,6 +195,83 @@ def _shared(model, text, config, name, records, todo, workers, keep):
                 pool.shutdown()
     finally:
         client.close()
+
+
+FAILURE_KEYS = ("shots", "syndromes", "errors", "truth", "predictions")
+
+
+def _load_failures(failures):
+    """Read failed shots from an NPZ path or a mapping of arrays. Nothing is pickled."""
+    if isinstance(failures, Mapping):
+        data = dict(failures)
+    else:
+        with np.load(Path(failures), allow_pickle=False) as z:
+            data = {k: z[k] for k in z.files}
+    missing = [k for k in FAILURE_KEYS[1:] if k not in data]
+    if missing:
+        raise ValueError(f"Failures need the keys {', '.join(FAILURE_KEYS)}. Missing: {', '.join(missing)}.")
+    return data
+
+
+def _stim_dem(model, dem):
+    """The Stim model the user sampled from. It must match the compiled model exactly."""
+    if dem is None:
+        return model.c.detector_error_model()
+    if not isinstance(dem, stim.DetectorErrorModel):
+        dem = stim.DetectorErrorModel.from_file(str(dem))
+    if dem.num_detectors != model.D.shape[0] or dem.num_observables != model.bits:
+        raise ValueError("The detector error model does not match the circuit.")
+    verify(dem, model.D, model.L, model.p)
+    return dem
+
+
+def _stim_columns(model, dem):
+    """Effective column of each Stim error in flattened order: -1 no effect, -2 impossible.
+
+    Stim errors with the same detector and observable signature share one column, and
+    the parity of their draws has that column's probability, so the mapping is exact.
+    """
+    def rows(a, j):
+        return tuple(sorted(a.indices[a.indptr[j] : a.indptr[j + 1]].tolist()))
+
+    lookup = {(rows(model.D, j), rows(model.L, j)): j for j in range(len(model.p))}
+    cols = []
+    for event in dem.flattened():
+        if event.type != "error":
+            continue
+        (prob,) = event.args_copy()
+        ds, ls = set(), set()
+        for t in event.targets_copy():
+            if t.is_relative_detector_id():
+                ds.symmetric_difference_update([t.val])
+            elif t.is_logical_observable_id():
+                ls.symmetric_difference_update([t.val])
+        if not ds and not ls:
+            cols.append(-1)
+        elif not prob:
+            cols.append(-2)
+        else:
+            cols.append(lookup[(tuple(sorted(ds)), tuple(sorted(ls)))])
+    return np.array(cols, dtype=np.int64)
+
+
+def _effective_paths(model, cols, raw):
+    """Map fired Stim errors per row to effective columns, keeping those fired an odd number of times."""
+    paths = []
+    for r, row in enumerate(raw):
+        mapped = cols[np.flatnonzero(row)]
+        if np.any(mapped == -2):
+            raise ValueError(f"Failure {r} fired a fault with probability zero.")
+        mapped = mapped[mapped >= 0]
+        values, times = np.unique(mapped, return_counts=True)
+        paths.append(values[times % 2 == 1])
+    lengths = np.fromiter((len(c) for c in paths), np.int64, len(paths))
+    indptr = np.r_[0, np.cumsum(lengths)]
+    indices = np.concatenate(paths) if paths else np.zeros(0, np.int64)
+    e = csr_matrix(
+        (np.ones(len(indices), np.int32), indices, indptr), shape=(len(paths), len(model.p))
+    )
+    return e, paths
 
 
 class Auditor:
@@ -445,8 +523,99 @@ class Auditor:
             method="replay",
         )
 
+    def audit_failures(
+        self,
+        failures,
+        *,
+        shots=None,
+        dem=None,
+        seed=None,
+        workers=1,
+        confidence=0.95,
+        threshold=0.05,
+        label="external",
+    ):
+        """Audit failed shots that were sampled and decoded outside QEDO.
 
-def audit(circuit, decoder="gf", *, shots, audit_width=8192, engine="fast", **kwargs):
-    """Create a fixed-circuit evaluator and run it once. See Auditor.evaluate."""
+        failures: an NPZ path or a mapping with shots, syndromes, errors (the fired faults,
+        one column per error of the Stim model in flattened order), truth and predictions.
+        Give only failed shots, all of them, sampled independently from the Stim model.
+        QEDO draws the marking uniforms itself; seed only makes them reproducible.
+        """
+        start = time.perf_counter()
+        confidence = probability(confidence, "confidence")
+        threshold = probability(threshold, "threshold")
+        workers = integer(workers, "workers", 1)
+        data = _load_failures(failures)
+        if shots is None:
+            if "shots" not in data:
+                raise ValueError("Give the total number of shots.")
+            shots = data["shots"]
+            shots = shots.item() if hasattr(shots, "item") else shots
+        elif "shots" in data and int(np.asarray(data["shots"]).item()) != shots:
+            raise ValueError("The shot count disagrees with the failures file.")
+        model = self.model
+        dem = _stim_dem(model, dem)
+        f = integer(len(data["syndromes"]), "failures", 0)
+        n = integer(shots, "shots", max(1, f))
+        s = binary(data["syndromes"], (f, model.D.shape[0]), "syndromes")
+        raw = binary(data["errors"], (f, dem.num_errors), "errors")
+        if f:
+            y = labels(data["truth"], f, model.bits)
+            g = labels(data["predictions"], f, model.bits)
+        else:  # no failures: nothing to audit, the bound is the conservative 1
+            y = g = np.zeros(0, np.uint16)
+        if np.any(g == y):
+            raise ValueError("Every row must be a failure: its prediction must differ from its truth.")
+        e, paths = _effective_paths(model, _stim_columns(model, dem), raw)
+        sv, yv = model.project(e)
+        if not np.array_equal(s, sv) or not np.array_equal(y, yv):
+            raise ValueError("The fired faults do not reproduce the syndromes and truth.")
+        u = np.random.default_rng(seed).random(f)
+        tic = time.process_time()
+        if workers == 1 or f < 2:
+            m = model.marks(s, e, y, u, g, self.width, self.engine == "fast")
+            spent = time.process_time() - tic
+        else:
+            config = dict(audit_width=self.width, engine=self.engine)
+            jobs = [(c, int(y[r]), int(g[r]), float(u[r])) for r, c in enumerate(paths)]
+            with ProcessPoolExecutor(
+                min(workers, f),
+                mp_context=multiprocessing.get_context("spawn"),
+                initializer=_init_audit,
+                initargs=(self.text, config),
+            ) as pool:
+                out = list(pool.map(_audit_one, jobs))
+            m = np.array([row for row, _ in out], np.uint8).reshape(f, 3)
+            spent = sum(dt for _, dt in out)
+        stats = counts(y, g, m)
+        stats["shots"] = n
+        return Result(
+            label,
+            **stats,
+            confidence=confidence,
+            threshold=threshold,
+            audit_width=self.width,
+            engine=self.engine,
+            circuit_sha256=self.digest,
+            decoder_cpu_s=0.0,
+            audit_cpu_s=spent,
+            wall_s=time.perf_counter() - start,
+            method="failures",
+        )
+
+
+def audit(circuit, decoder=None, *, shots=None, failures=None, audit_width=8192, engine="fast", **kwargs):
+    """Audit a decoder on a fixed circuit, in one of two ways.
+
+    Standard: give a decoder and shots; QEDO samples, decodes and audits (Auditor.evaluate).
+    Failures: give failures from your own sampling and decoding (Auditor.audit_failures).
+    """
     with Auditor(circuit, audit_width=audit_width, engine=engine) as auditor:
-        return auditor.evaluate(decoder, shots=shots, **kwargs)
+        if failures is not None:
+            if decoder is not None:
+                raise ValueError("Give either a decoder or failures, not both.")
+            return auditor.audit_failures(failures, shots=shots, **kwargs)
+        if shots is None:
+            raise ValueError("Give the number of shots to sample.")
+        return auditor.evaluate("gf" if decoder is None else decoder, shots=shots, **kwargs)

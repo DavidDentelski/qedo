@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qedo"
-version = "0.5.0b1"
+version = "0.6.0b1"
 authors = [{name = "David Dentelski", email = "Daviddentelski@gmail.com"}]
 description = "QEDO: Quantum Error-correction Decoder Optimality. Bound how much a better decoder could still reduce logical error"
 requires-python = ">=3.12,<3.13"

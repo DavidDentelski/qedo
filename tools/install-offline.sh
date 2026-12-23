@@ -13,13 +13,13 @@ fi
 for feature in sse4_2 popcnt; do
     grep -qw "$feature" /proc/cpuinfo || { echo "CPU lacks $feature" >&2; exit 2; }
 done
-dest="${QEDO_ENV:-${QEC_AUDIT_ENV:-$HOME/.local/share/qedo/0.5.0b1}}"
+dest="${QEDO_ENV:-${QEC_AUDIT_ENV:-$HOME/.local/share/qedo/0.6.0b1}}"
 if [[ -e "$dest" || -L "$dest" ]]; then
     echo "Destination exists. Choose a new directory using QEDO_ENV." >&2
     exit 2
 fi
 "$py" -m venv "$dest"
-"$dest/bin/python" -m pip install --no-index --find-links ./wheels 'qedo[matching,study]==0.5.0b1'
+"$dest/bin/python" -m pip install --no-index --find-links ./wheels 'qedo[matching,study]==0.6.0b1'
 "$dest/bin/python" -m pip check
 "$dest/bin/qedo" self-test
 printf 'Ready. Run "%s/bin/qedo" --help\n' "$dest"

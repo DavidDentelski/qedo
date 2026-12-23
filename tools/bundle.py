@@ -12,7 +12,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 from check_dist import verify
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "QEDO-0.5.0b1"
+NAME = "QEDO-0.6.0b1"
 
 
 def bundle(dist, deps, destination):
