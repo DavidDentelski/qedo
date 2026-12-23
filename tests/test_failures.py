@@ -145,3 +145,23 @@ def test_argument_errors(data):
         qa.audit(c, failures=data, shots=SHOTS + 1)
     with pytest.raises(ValueError, match="number of shots"):
         qa.audit(c, lambda rows: np.zeros(len(rows), int))
+
+
+def test_several_observables():
+    # HGP34 from the archived study: four logical observables.
+    from pathlib import Path
+
+    c = stim.Circuit.from_file(str(Path(__file__).resolve().parents[1] / "study/circuits/h34_v_3_X.stim"))
+    bits = c.num_observables
+    assert bits == 4
+    dem = c.detector_error_model()
+    det, obs, err = dem.compile_sampler(seed=1).sample(200, return_errors=True)
+    with PublicGF(c, ("gf",)) as m:
+        frames = m.predict(det.astype(np.uint8))["gf"][0]
+    pred = ((frames[:, None] >> np.arange(bits)) & 1).astype(bool)
+    fail = np.flatnonzero(np.any(pred != obs, axis=1))[:8]
+    rows = dict(shots=200, syndromes=det[fail], errors=err[fail], truth=obs[fail], predictions=pred[fail])
+    as_frames = dict(rows, truth=obs[fail] @ (1 << np.arange(bits)), predictions=frames[fail])
+    r = qa.audit(c, failures=rows, seed=4)
+    assert r.failures == len(fail) > 3 and r.marked > 0
+    assert {k: getattr(qa.audit(c, failures=as_frames, seed=4), k) for k in SAME} == {k: getattr(r, k) for k in SAME}
