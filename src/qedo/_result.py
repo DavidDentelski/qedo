@@ -46,6 +46,7 @@ class Result:
     method: str = "direct"
     reused_marks: int = 0
     nonconverged: int = 0
+    exclusive: bool = False
 
     @property
     def unmarked(self):
@@ -82,7 +83,7 @@ class Result:
 
     def summary(self):
         lines = [
-            f"QEDO   {self.decoder}   {self.method}",
+            f"QEDO   {self.decoder}   {self.method}" + ("   exclusive outcomes" if self.exclusive else ""),
             f"{self.shots:,} shots   {self.failures:,} block failures   LER {self.ler:.5%}",
             f"{self.marked:,} marked   {self.unmarked:,} unmarked   audit width {self.audit_width:,}",
         ]

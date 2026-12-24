@@ -8,7 +8,7 @@ import numpy as np
 import stim
 from scipy.sparse import csr_matrix
 from . import _storage as store
-from ._model import labels, binary, Model, circuit_text
+from ._model import labels, binary, circuit_text, compile_model
 from ._result import counts, Result, probability
 from .runner import Auditor, _fingerprint
 from .public import PublicGF
@@ -52,6 +52,8 @@ def _publish_inputs(path, auditor, plan):
     meta = dict(
         schema=2, shots=plan["shots"], circuit_sha256=plan["circuit_sha256"], parts=parts
     )
+    if plan.get("model"):
+        meta["model"] = plan["model"]
     store.lock_config(path / "private" / "public-lock.json", meta)
     store.lock_config(manifest, meta)
 
@@ -82,7 +84,7 @@ def predict(public, decoder="gf", *, details=False):
     text = circuit_text(pub / "circuit.stim")
     c = stim.Circuit(text)
     gf = decoder in ("gf", "gf256")
-    model = PublicGF(c, (decoder,)) if gf else Model(text)
+    model = PublicGF(c, (decoder,)) if gf else compile_model(text, meta.get("model") == "exclusive")
     out, flags = [], []
     cpu = 0.0
     try:
@@ -134,7 +136,7 @@ def evaluate(
     if complete:
         if _fingerprint(config["decoder"]) != config["runtime"]:
             raise ValueError("Complete replay requires the original engine and dependencies.")
-        model = Model(circuit_text(c))
+        model = compile_model(circuit_text(c), config.get("model") == "exclusive")
     total = {}
     spent = 0.0
     reused = 0
@@ -182,9 +184,11 @@ def evaluate(
         wall_s=time.perf_counter() - start,
         method="completed" if complete else "intersection",
         reused_marks=reused,
+        exclusive=config.get("model") == "exclusive",
     )
 
 
-def build(circuit, directory, *, audit_width=8192, engine="fast", **kwargs):
+def build(circuit, directory, *, audit_width=8192, engine="fast", exclusive=False, **kwargs):
     """Build a fixed panel. Distribute only its public/ subdirectory."""
-    return Auditor(circuit, audit_width=audit_width, engine=engine).build(directory, **kwargs)
+    with Auditor(circuit, audit_width=audit_width, engine=engine, exclusive=exclusive) as auditor:
+        return auditor.build(directory, **kwargs)

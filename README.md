@@ -63,6 +63,8 @@ Your function receives a binary matrix with one detector row per shot. Return an
 | Give an external decoder only public inputs | [Separate prediction and scoring](docs/PANELS.md) |
 | Check the reported bounds from counts | [Reproduce the tables and figures](results/README.md) |
 
+For noise with mutually exclusive outcomes, such as `PAULI_CHANNEL_2` or `ELSE_CORRELATED_ERROR`, pass `exclusive=True` (or `--exclusive`). See [the API](docs/API.md#mutually-exclusive-outcomes).
+
 ## What is being measured?
 
 The commands `--decoder gf` (GF-default) and `--decoder gf256` (GF-all) run [Guided Frontier v1.0.0](https://gitlab.inria.fr/leverrie/guided-frontier) in an isolated process. The prediction interface supplies the circuit, basis when applicable, and detector readings. A separate evaluator uses the fault histories, true logical answers and random numbers for marking. Every nonconverged shot gets a zero frame and is reported. The [engineering review](docs/ENGINEERING_REVIEW.md) describes the two components and their limits.

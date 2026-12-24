@@ -18,7 +18,7 @@ from scipy.sparse import csr_matrix
 from ._gf import _native
 from .public import PublicGF, identity
 from . import _storage as store
-from ._model import Model, binary, circuit_text, integer, labels, verify
+from ._model import binary, circuit_text, compile_model, integer, labels, verify
 from ._result import Result, counts, probability
 
 
@@ -76,9 +76,13 @@ def _read_frozen(model, path, config):
     return e, s, y, u
 
 
+def _exclusive(config):
+    return config.get("model") == "exclusive"
+
+
 def _init(text, settings, decoder, records):
     global _worker
-    _worker = (Model(text), settings, decoder, records)
+    _worker = (compile_model(text, _exclusive(settings)), settings, decoder, records)
 
 
 def _work(batch):
@@ -101,7 +105,7 @@ def _draws(model, config, records, index):
 
 def _init_audit(text, settings):
     global _auditor
-    _auditor = (Model(text), settings)
+    _auditor = (compile_model(text, _exclusive(settings)), settings)
 
 
 def _audit_one(job):
@@ -275,19 +279,30 @@ def _effective_paths(model, cols, raw):
 
 
 class Auditor:
-    """Reusable evaluator for a fixed Stim circuit. Pass a circuit object or a file path."""
+    """Reusable evaluator for a fixed Stim circuit. Pass a circuit object or a file path.
 
-    def __init__(self, circuit, *, audit_width=8192, engine="fast"):
+    exclusive=True keeps the outcomes of each Pauli or depolarizing channel and each
+    E/ELSE_CORRELATED_ERROR chain together as one group of mutually exclusive outcomes.
+    """
+
+    def __init__(self, circuit, *, audit_width=8192, engine="fast", exclusive=False):
         self.text = circuit_text(circuit)
         self.digest = store.digest(self.text.encode())
         self.width = integer(audit_width, "audit_width", 1, 131072)
         if engine not in ("reference", "fast"):
             raise ValueError("Use engine='fast' or 'reference'.")
+        if not isinstance(exclusive, bool):
+            raise ValueError("exclusive must be True or False.")
         self.engine = engine
-        self.model = Model(self.text)
+        self.exclusive = exclusive
+        self.model = compile_model(self.text, exclusive)
 
     def close(self):
         self.model.close()
+
+    def _noise(self):
+        # Binary plans keep their earlier form; exclusive plans are marked.
+        return dict(model="exclusive") if self.exclusive else {}
 
     def __enter__(self):
         return self
@@ -416,6 +431,7 @@ class Auditor:
                 engine=self.engine,
                 circuit_sha256=self.digest,
                 panel=panel,
+                **self._noise(),
                 confidence=confidence,
                 threshold=threshold,
                 batch_size=batch_size,
@@ -474,6 +490,7 @@ class Auditor:
             circuit_sha256=self.digest,
             wall_s=time.perf_counter() - start,
             method="replay" if records is not None else "direct",
+            exclusive=self.exclusive,
         )
 
     def replay(
@@ -521,6 +538,7 @@ class Auditor:
             audit_cpu_s=time.process_time() - tic,
             wall_s=time.perf_counter() - start,
             method="replay",
+            exclusive=self.exclusive,
         )
 
     def audit_failures(
@@ -538,8 +556,9 @@ class Auditor:
         """Audit failed shots that were sampled and decoded outside QEDO.
 
         failures: an NPZ path or a mapping with shots, syndromes, errors (the fired faults,
-        one column per error of the Stim model in flattened order), truth and predictions.
-        Give only failed shots, all of them, sampled independently from the Stim model.
+        one column per error of the Stim model in flattened order; with exclusive=True one
+        column per outcome of this auditor's model), truth and predictions.
+        Give only failed shots, all of them, sampled independently from the noise model.
         QEDO draws the marking uniforms itself; seed only makes them reproducible.
         """
         start = time.perf_counter()
@@ -555,11 +574,17 @@ class Auditor:
         elif "shots" in data and int(np.asarray(data["shots"]).item()) != shots:
             raise ValueError("The shot count disagrees with the failures file.")
         model = self.model
-        dem = _stim_dem(model, dem)
+        if self.exclusive:
+            if dem is not None:
+                raise ValueError("Exclusive failures use the model's outcome columns. Omit dem.")
+            columns = len(model.p)
+        else:
+            dem = _stim_dem(model, dem)
+            columns = dem.num_errors
         f = integer(len(data["syndromes"]), "failures", 0)
         n = integer(shots, "shots", max(1, f))
         s = binary(data["syndromes"], (f, model.D.shape[0]), "syndromes")
-        raw = binary(data["errors"], (f, dem.num_errors), "errors")
+        raw = binary(data["errors"], (f, columns), "errors")
         if f:
             y = labels(data["truth"], f, model.bits)
             g = labels(data["predictions"], f, model.bits)
@@ -567,7 +592,11 @@ class Auditor:
             y = g = np.zeros(0, np.uint16)
         if np.any(g == y):
             raise ValueError("Every row must be a failure: its prediction must differ from its truth.")
-        e, paths = _effective_paths(model, _stim_columns(model, dem), raw)
+        if self.exclusive:
+            e = csr_matrix(raw, dtype=np.int32)
+            paths = [e.indices[a:b] for a, b in zip(e.indptr, e.indptr[1:])]
+        else:
+            e, paths = _effective_paths(model, _stim_columns(model, dem), raw)
         sv, yv = model.project(e)
         if not np.array_equal(s, sv) or not np.array_equal(y, yv):
             raise ValueError("The fired faults do not reproduce the syndromes and truth.")
@@ -577,7 +606,7 @@ class Auditor:
             m = model.marks(s, e, y, u, g, self.width, self.engine == "fast")
             spent = time.process_time() - tic
         else:
-            config = dict(audit_width=self.width, engine=self.engine)
+            config = dict(audit_width=self.width, engine=self.engine, **self._noise())
             jobs = [(c, int(y[r]), int(g[r]), float(u[r])) for r, c in enumerate(paths)]
             with ProcessPoolExecutor(
                 min(workers, f),
@@ -602,16 +631,21 @@ class Auditor:
             audit_cpu_s=spent,
             wall_s=time.perf_counter() - start,
             method="failures",
+            exclusive=self.exclusive,
         )
 
 
-def audit(circuit, decoder=None, *, shots=None, failures=None, audit_width=8192, engine="fast", **kwargs):
+def audit(
+    circuit, decoder=None, *, shots=None, failures=None, audit_width=8192, engine="fast",
+    exclusive=False, **kwargs,
+):
     """Audit a decoder on a fixed circuit, in one of two ways.
 
     Standard: give a decoder and shots; QEDO samples, decodes and audits (Auditor.evaluate).
     Failures: give failures from your own sampling and decoding (Auditor.audit_failures).
+    exclusive=True treats each channel's outcomes as mutually exclusive (see Auditor).
     """
-    with Auditor(circuit, audit_width=audit_width, engine=engine) as auditor:
+    with Auditor(circuit, audit_width=audit_width, engine=engine, exclusive=exclusive) as auditor:
         if failures is not None:
             if decoder is not None:
                 raise ValueError("Give either a decoder or failures, not both.")

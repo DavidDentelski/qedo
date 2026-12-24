@@ -2,11 +2,13 @@
 // Copyright (c) 2026 Inria
 // Modified 2026-12-24 for QEDO. This translation unit registers the private
 // audit module. Model setup and conditional BP share the helpers included below.
-// The active frontier sweep and passive path tags live in guided_v2_core.hpp.
+// The active frontier sweep and passive path tags live in guided_v2_core.hpp;
+// the sweep for mutually exclusive outcomes lives in exclusive_frontier.hpp.
 #include "_correlated_xz_frontier_native.cpp"
 
 #include "puremass_v3_core.hpp"
 #include "guided_v2_core.hpp"
+#include "exclusive_frontier.hpp"
 #include <cstring>
 #include <iterator>
 #include <limits>
@@ -523,6 +525,7 @@ PyMethodDef kGuidedMethods[] = {
     {"v2_check_helper_constraints", gf_v2::py_v2_check_helper_constraints, METH_VARARGS, "Thread-safe exact GF(2) helper feasibility and hard-target-constraint check."},
     {"v2_map_one_way_oriented", gf_v2::py_v2_map_one_way_oriented, METH_VARARGS, "Thread-safe exact oriented one-way B->A mapping with feasibility and unit-check enforcement."},
     {"v2_decode_frontier", gf_v2::py_v2_decode_frontier, METH_VARARGS, "Run Guided-Frontier v2.0.1 Stage-2/3 cavity-guided pure-mass Frontier DP."},
+    {"exclusive_trace", exclusive::py_exclusive_trace, METH_VARARGS, "Audit sweep or region ranking for groups of mutually exclusive outcomes."},
     {nullptr, nullptr, 0, nullptr}
 };
 

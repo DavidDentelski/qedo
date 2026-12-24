@@ -26,6 +26,25 @@ The supported experiment uses the undecomposed effective detector error model. R
 - `workers` defaults to one. With multiple workers use an importable top-level callable and protect the driver with `if __name__ == "__main__":`. Set BLAS thread counts to one before Python starts. Each worker holds its own evaluator model. With `gf` or `gf256`, one isolated GF process builds the public decoder once and forks one copy per worker, which share its memory; failures are then audited one per job. Pass `share_decoder=False` (command line: `--no-share-decoder`) to give each worker its own GF process instead. Draws, predictions, marks and counts are identical either way. Size memory on a pilot before scaling.
 - `records` accepts a private frozen NPZ for evaluation without sampling. Omit the seed. Input records are loaded once per process, so plan memory accordingly.
 
+## Mutually exclusive outcomes
+
+```python
+result = qa.audit("memory.stim", decoder, shots=10000, exclusive=True)
+```
+
+By default QEDO audits Stim's detector error model, where every fault is independent. With `exclusive=True` (command line: `--exclusive`) each location where at most one outcome can occur becomes one group:
+
+- each target of `PAULI_CHANNEL_1` and `DEPOLARIZE1`, and each target pair of `PAULI_CHANNEL_2` and `DEPOLARIZE2`;
+- each `E` instruction together with the `ELSE_CORRELATED_ERROR` instructions that follow it. A branch has probability p times the probability that every earlier branch was skipped.
+
+Groups are independent of each other. All other noise, such as `X_ERROR` or noisy measurements, must convert with Stim's strict detector error model; each of its faults becomes its own group. Heralded channels are refused. Stim finds each outcome's detector and logical effect itself, from a copy of the circuit that gives every outcome its own marker. Within a group, outcomes with the same effect are combined and outcomes without effect count as no event. At most 255 outcomes with distinct effects per group. Probabilities are read from their shortest decimal text.
+
+Use it for noise that Stim's detector error model cannot represent exactly, such as `PAULI_CHANNEL_2` or `ELSE_CORRELATED_ERROR`. Stim already converts `DEPOLARIZE1`, `DEPOLARIZE2` and `PAULI_CHANNEL_1` exactly, so both modes have the same optimal error rate there; only the search differs.
+
+QEDO samples shots from the groups itself. The audit is the same as in the binary model, except that the search chooses one outcome per group, and a regional search takes whole groups (see [the proof](PROOF.md#mutually-exclusive-outcomes)). Built-in decoders still read the original circuit: public GF and PyMatching need a circuit Stim can convert, and PyMatching uses Stim's approximate conversion for exclusive outcomes. Otherwise pass your own decoder.
+
+Error columns follow the exclusive model: Stim's strict faults in their order, then each group's outcomes in circuit order (`Auditor(..., exclusive=True).model.groups` lists them). Replay, frozen records and `audit_failures` use these columns; `audit_failures` then takes no `dem`. A path that uses two outcomes of one group is refused. Checkpoints and panels record the mode, and a run cannot resume in the other mode. Results carry `exclusive=True`.
+
 ## Results
 
 `ler` means observed logical block error rate. `upper` bounds the relative improvement available at the same observation and noise model. `threshold` is a fraction. A verdict of `below_threshold` uses a strict comparison at full precision. `unresolved` does not imply a better decoder exists. `primary_marked`, `regional_attempts` and `marked` separate the two computational stages. CPU times cover decoder and audit operations, excluding initial model construction. On resume the totals include completed batches and elapsed time covers this invocation. A supplied prediction file incurs no measured decoder time.

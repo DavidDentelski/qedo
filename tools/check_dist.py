@@ -45,6 +45,8 @@ def verify(dist):
             "third_party/qarena/NOTICE",
             "third_party/qarena/README.md",
             "native/guided_v2_core.hpp",
+            "native/exclusive_frontier.hpp",
+            "tests/test_exclusive.py",
             "src/qedo/runner.py",
             "docs/PROOF.md",
             "tests/test_release.py",

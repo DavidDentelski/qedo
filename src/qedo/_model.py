@@ -152,11 +152,12 @@ class Model:
                     import pymatching
                 except ImportError as exc:
                     raise ValueError("Install the matching extra for PyMatching.") from exc
-                self.matching = pymatching.Matching.from_detector_error_model(
-                    self.c.detector_error_model(decompose_errors=True)
-                )
+                self.matching = pymatching.Matching.from_detector_error_model(self._matching_dem())
             return labels(self.matching.decode_batch(s.copy()), len(s), self.bits)
         raise ValueError("Expected gf, gf256, pymatching or a batched prediction function.")
+
+    def _matching_dem(self):
+        return self.c.detector_error_model(decompose_errors=True)
 
     def project(self, e):
         s = (self.D @ e.T).T
@@ -202,3 +203,12 @@ class Model:
                     fast,
                 )
         return out
+
+
+def compile_model(text, exclusive=False):
+    """The evaluator model: binary effective faults, or groups of exclusive outcomes."""
+    if exclusive:
+        from ._exclusive import ExclusiveModel
+
+        return ExclusiveModel(text)
+    return Model(text)

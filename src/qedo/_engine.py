@@ -129,13 +129,13 @@ def check(D, L, e, v, y):
     assert int((L @ e % 2) @ (1 << np.arange(L.shape[0]))) == int(y)
 
 
-def lookup(D, L):
+def lookup(D, L, unique=True):
     def bits(A, i):
         return sum(1 << int(x) for x in A.indices[A.indptr[i] : A.indptr[i + 1]])
 
     sig = [(bits(D, i) << L.shape[0]) | bits(L, i) for i in range(D.shape[1])]
     table = {s: i for i, s in enumerate(sig)}
-    assert len(table) == len(sig)
+    assert len(table) == len(sig) or not unique
     return sig, table, D.tocsr(), L.tocsr()
 
 
@@ -248,9 +248,20 @@ def truth_weights(mass, y, payer):
 
 def audit_path(model, cache, syndrome, path, truth, guess, uniform, width, fast):
     """Return primary and final marks. All inputs have passed model validation."""
-    D, L, p, index = cache
-    assert guess != truth
     M, T, _, _ = trace(model, syndrome, path, width, 16.0, 0.40, fast)
+    return allocate(
+        M, T, truth, guess, uniform, fast,
+        lambda payer, use: _regions(cache, model, syndrome, path, truth, payer, width, fast, use),
+    )
+
+
+def allocate(M, T, truth, guess, uniform, fast, regions):
+    """Primary allocation, then the regional searches, with one uniform for the failure.
+
+    regions(payer, use_representatives) yields one row per entry of MENU. Shared by the
+    binary and the exclusive models.
+    """
+    assert guess != truth
     assert np.all((T == -1) | (T == truth))
     b = int(M.max(axis=0).argmax())
     payer = guess if b == truth else b
@@ -266,7 +277,18 @@ def audit_path(model, cache, syndrome, path, truth, guess, uniform, width, fast)
     alpha = max(0.0, slack - 1.0e-7)
     if alpha <= 1.0e-9:
         return False, False, False
-    reps = rep(model, syndrome, K=width) if min(M[:, truth].max(), cap) > 0 else {}
+    for row in regions(payer, min(M[:, truth].max(), cap) > 0):
+        gain = rate(row) * alpha * (1.0 - 1.0e-7) / len(MENU)
+        assert np.isfinite(gain) and gain >= 0
+        q = min(1.0, q + gain)
+        if q > uniform:
+            return False, True, True
+    return False, False, True
+
+
+def _regions(cache, model, syndrome, path, truth, payer, width, fast, use):
+    D, L, p, index = cache
+    reps = rep(model, syndrome, K=width) if use else {}
     for lab in (truth, payer):
         if lab in reps:
             check(D, L, vector(reps[lab], len(p)), syndrome, lab)
@@ -276,10 +298,4 @@ def audit_path(model, cache, syndrome, path, truth, guess, uniform, width, fast)
     for mode, n, k in MENU:
         seed = switch if mode == "switch" else expand(a | z, *index)
         cols = np.array(sorted(seed | set(ranking[:n])), dtype=np.intp)
-        row = on_set(D, L, p, path, syndrome, truth, payer, cols, k, 18.0, 0.40, fast)
-        gain = rate(row) * alpha * (1.0 - 1.0e-7) / len(MENU)
-        assert np.isfinite(gain) and gain >= 0
-        q = min(1.0, q + gain)
-        if q > uniform:
-            return False, True, True
-    return False, False, True
+        yield on_set(D, L, p, path, syndrome, truth, payer, cols, k, 18.0, 0.40, fast)

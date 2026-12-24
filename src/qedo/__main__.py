@@ -58,6 +58,11 @@ def parser():
             help="Experimental primary and representative width",
         )
         q.add_argument("--engine", choices=["fast", "reference"], default="fast")
+        q.add_argument(
+            "--exclusive",
+            action="store_true",
+            help="Treat each Pauli or depolarizing channel and E/ELSE chain as mutually exclusive outcomes",
+        )
         q.add_argument("--workers", type=int, default=1)
         q.add_argument(
             "--no-share-decoder",
@@ -130,6 +135,7 @@ def main():
                 args.pop("circuit"),
                 audit_width=args.pop("audit_width"),
                 engine=args.pop("engine"),
+                exclusive=args.pop("exclusive"),
             )
             result = (
                 model.evaluate(**args) if cmd == "run" else model.build(args.pop("out"), **args)

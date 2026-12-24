@@ -69,7 +69,11 @@ The same audit acts on a full, undecomposed Stim detector error model. Duplicate
 
 A syndrome with no retained mass is handled conservatively. No sampled marker, true frame, or counting uniform is provided to the decoder.
 
-### Historical experiments
+### Mutually exclusive outcomes
+
+With `exclusive=True` the noise is a set of independent groups, and a path picks one outcome in each group, possibly none. Its probability is the product of those choices, and its detector and logical effects add by XOR. The two sweeps branch once per group. When two partial paths reach the same residual detectors and frame, adding their masses adds disjoint sets of complete paths, even if two outcomes have the same effect. Pruning and tie breaks never look at the sampled path, so the passive tag still records whether that path is in the retained set. Each retained mass is therefore a lower bound on the class probability, and the primary allocation is unchanged.
+
+A regional search takes whole groups: the representatives' groups, every group with a matching signature, and the groups ranked highest by grouped BP (the log odds of no event against any outcome). It fixes every group outside the region to the sampled path's outcome. Given that outside assignment, the groups inside keep their own independent laws, and the outside outcomes add the same offset to the syndrome and to both frames. The regional inequality holds in that slice, and averaging over the outside assignment, which does not depend on the inside, proves it for the region. Splitting one group's outcomes across the boundary would break this step, so it is never done. Slack, the shared uniform and the binomial limit are unchanged.
 
 The following details concern earlier exploratory runs. The [public GF reanalysis](REANALYSIS.md) describes the 29 reported settings and excludes Gross.
 
