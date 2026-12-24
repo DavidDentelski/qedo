@@ -17,9 +17,8 @@
 //      exact same guided decoder.
 // ============================================================================
 
-#define PyInit__correlated_xz_frontier_native PyInit__correlated_xz_frontier_native_internal
+// Modified 2026-12-24 for QEDO. Only this translation unit registers a Python module.
 #include "_correlated_xz_frontier_native.cpp"
-#undef PyInit__correlated_xz_frontier_native
 
 #include "puremass_v3_core.hpp"
 #include "guided_v2_core.hpp"
