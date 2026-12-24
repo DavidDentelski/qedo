@@ -14,7 +14,7 @@ values = result.to_dict()
 
 A circuit may be a `stim.Circuit` or a filesystem path. The convenience function `qa.audit(circuit, decoder="gf", shots=...)` forwards evaluator options. `qa.upper_bound(failures, marked, confidence=0.95)` calculates the conditional upper limit separately. A zero-failure run returns the conservative value 1 and the decision `no_failures`.
 
-The supported experiment uses the undecomposed effective detector error model. Repeated identical logical and detector signatures are combined by parity. Compiled probabilities must lie strictly between 0 and 0.5 with no unaccounted offsets. A circuit must have detectors, nontrivial modeled noise, deterministic logical information in the absence of noise, and 1–12 observable bits. Limitations of the native frontier representation also apply. A model conversion failure is an error.
+The supported experiment uses the undecomposed effective detector error model. Repeated identical logical and detector signatures are combined by parity. Compiled probabilities must lie in (0, 0.5], with no unaccounted offsets. A fault with probability exactly 0.5, such as `X_ERROR(0.5)` or two identical faults combined by parity, is accepted. A circuit must have detectors, nontrivial modeled noise, deterministic logical information in the absence of noise, and 1–12 observable bits. Limitations of the native frontier representation also apply. A model conversion failure is an error.
 
 ### Options
 

@@ -2,6 +2,8 @@
 
 ## Unreleased (0.6.0b1)
 
+- Faults with effective probability exactly 0.5 are accepted. Earlier versions rejected such models, for example from `X_ERROR(0.5)`; probabilities above 0.5 are still rejected.
+
 - `qa.audit(circuit, failures=...)` audits failures sampled and decoded outside QEDO. Give the shot count and, for each failed shot, its syndrome, the faults that fired (from Stim's `return_errors=True`), the true logical flips and the decoder's guess. QEDO maps Stim's faults to its own, checks that they reproduce each syndrome and truth, and draws the marking uniforms itself. The standard call with a decoder is unchanged. See `examples/offline_decoder.py` and `Auditor.audit_failures`.
 
 ## 0.5.0b1
