@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased (0.6.0b1)
+## 0.6.0b1
 
 - `exclusive=True` (command line: `--exclusive`) audits mutually exclusive outcomes: each Pauli or depolarizing channel target and each `E`/`ELSE_CORRELATED_ERROR` chain is one group, sampled and searched as a whole. This covers noise that Stim's detector error model cannot represent exactly, such as `PAULI_CHANNEL_2` and `ELSE_CORRELATED_ERROR`. The default binary audit is unchanged. See [API](docs/API.md#mutually-exclusive-outcomes).
 
