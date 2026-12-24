@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 import stim
 
 import qedo as qa
@@ -12,6 +13,51 @@ from qedo.public import exact_text
 
 
 STUDY = Path(__file__).resolve().parents[1] / "study"
+
+
+@pytest.mark.parametrize("engine", ["reference", "fast"])
+def test_fair_binary_faults(engine):
+    c = stim.Circuit("""
+        X_ERROR(0.5) 0 1
+        M 0 1
+        DETECTOR rec[-1]
+        OBSERVABLE_INCLUDE(0) rec[-2]
+    """)
+    with qa.Auditor(c, engine=engine) as a:
+        assert np.array_equal(a.model.p, [0.5, 0.5])
+        errors = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=np.uint8)
+        s, y = a.model.project(errors)
+        # Each syndrome admits two equally likely logical frames.
+        for decoder in ("gf", "gf256"):
+            g = a.model.predict(decoder, s)
+            result = a.replay(
+                errors=errors, syndromes=s, truth=y, predictions=g, uniforms=np.full(4, 0.9)
+            )
+            assert result.failures == result.marked == 2
+
+
+def test_fair_fault_with_ordinary_noise():
+    c = stim.Circuit("""
+        PAULI_CHANNEL_1(0.1,0,0) 0
+        X_ERROR(0.5) 1
+        M 0 1
+        DETECTOR rec[-2] rec[-1]
+        OBSERVABLE_INCLUDE(0) rec[-1]
+    """)
+    with qa.Auditor(c) as a:
+        assert sorted(a.model.p) == pytest.approx([0.1, 0.5])
+        assert a.evaluate(shots=8, seed=1).decoder == "gf"
+
+
+def test_effective_probability_above_half_is_rejected():
+    c = stim.Circuit("""
+        X_ERROR(0.51) 0
+        M 0
+        DETECTOR rec[-1]
+        OBSERVABLE_INCLUDE(0) rec[-1]
+    """)
+    with pytest.raises(ValueError):
+        qa.Auditor(c)
 
 
 def test_exact_circuit_roundtrip():

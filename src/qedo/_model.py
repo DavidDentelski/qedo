@@ -113,10 +113,10 @@ class Model:
             or not len(p)
             or D.shape != (self.c.num_detectors, len(p))
             or L.shape != (self.bits, len(p))
-            or not np.all((p > 0) & (p < 0.5))
+            or not np.all((p > 0) & (p <= 0.5))
         ):
             raise ValueError(
-                "Unsupported effective model. Need zero offsets and probabilities in (0, 0.5)."
+                "Unsupported effective model. Need zero offsets and probabilities in (0, 0.5]."
             )
         verify(dem, D, L, p)
         self.gf = m
