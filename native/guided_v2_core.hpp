@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Inria
 #pragma once
+// Modified 2026-12-24 for QEDO. Removed the unused single-sweep binding.
 // ============================================================================
 // guided_v2_core.hpp
 //
@@ -64,16 +65,6 @@ inline double clamp_prob_safe(double p, double lo = 1e-15, double hi = 1.0 - 1e-
 
 inline double max_phys_prob() noexcept {
     return std::nextafter(1.0, 0.0);
-}
-
-inline double parity_combine_step(double odd, bool& flip, double u) noexcept {
-    double ps = u;
-    if (ps > 0.5) {
-        ps = 1.0 - ps;
-        flip = !flip;
-    }
-    if (ps < 0.0) ps = 0.0;
-    return odd + (1.0 - 2.0 * odd) * ps;
 }
 
 inline double parity_combine_oriented_step(double odd, bool& flip, double u_small, bool u_flip) noexcept {
@@ -1596,7 +1587,7 @@ struct SimpleE2WEngine {
         std::vector<int8_t>& fixed_A,
         bool& any_fixed_A
     ) {
-        const int nA = gA.n, nB = gB.n;
+        const int nB = gB.n;
         any_fixed_A = false;
         last_any_b_fixed = false;
         std::fill(b_fixed_buf.begin(), b_fixed_buf.end(), static_cast<int8_t>(-1));
@@ -4325,95 +4316,6 @@ inline PyObject* py_v2_decode_frontier(PyObject*, PyObject* args) {
             Py_DECREF(obj);
         }
         return dct;
-    } catch (const std::exception& err) {
-        PyErr_SetString(PyExc_ValueError, err.what()); return nullptr;
-    }
-}
-
-// Single-sweep diagnostic endpoint for exactness & Theorem 1' box unit tests
-inline PyObject* py_v2_decode_single(PyObject*, PyObject* args) {
-    PyObject *hf_cap = nullptr, *pf_cap = nullptr, *eng_cap = nullptr, *phys_obj = nullptr, *syn_obj = nullptr;
-    int K = 8192, run_bp = 1, init_iters = 24, reach_prune = 1, use_fp0 = 1, use_fp1 = 1, exclude_block_msgs = 1;
-    double Delta = 13.0, sp_rho = 0.85, clip_conv = 12.0, clip_patch = 8.0;
-    double beta = 0.75, q_max = 1.0, q_min_mult = 1.0;
-
-    if (!PyArg_ParseTuple(
-            args, "OOOOO|idiiddddddiiii",
-            &hf_cap, &pf_cap, &eng_cap, &phys_obj, &syn_obj,
-            &K, &Delta, &run_bp, &init_iters,
-            &sp_rho, &clip_conv, &clip_patch, &beta, &q_max, &q_min_mult,
-            &reach_prune, &use_fp0, &use_fp1, &exclude_block_msgs)) {
-        return nullptr;
-    }
-
-    try {
-        const DualGuidedModel* hf = guided_from_capsule(hf_cap);
-        const KikuchiPlan* pf = kikuchi_plan_from_capsule(pf_cap);
-        const CoupledEngine* eng = coupled_from_capsule(eng_cap);
-        DoubleSpanOwner phys_span; ByteSpanOwner syn_span;
-        phys_span.parse(phys_obj, "phys_probs", true);
-        syn_span.parse(syn_obj, static_cast<std::size_t>(hf->model->num_detectors), "syndrome");
-        const auto syndrome = parse_syndrome_bytes(syn_span.ptr, hf->model->num_detectors);
-
-        const double t0 = now_sec();
-        MinimalCavityOut cav;
-        std::vector<float> q_out;
-        DecodeResult res;
-        DPTelemetry tel;
-        std::uint32_t qskip = 0U;
-        std::exception_ptr failure;
-        {
-            Py_BEGIN_ALLOW_THREADS
-            try {
-                if (run_bp != 0) {
-                    extract_untilted_cavity_A(
-                        *pf, eng->bp_A, syn_span.ptr, phys_span.ptr,
-                        init_iters, static_cast<float>(sp_rho),
-                        static_cast<float>(clip_conv), static_cast<float>(clip_patch), cav,
-                        exclude_block_msgs != 0
-                    );
-                } else {
-                    cav.cav_ext.assign(static_cast<std::size_t>(pf->total_occ), 0.0f);
-                }
-                DualShotDataF32 sd;
-                prepare_cav_shot_v2(*pf, *hf->model, phys_span.ptr, syn_span.ptr, cav.cav_ext, beta, q_max, q_min_mult, sd, &q_out);
-                res = dispatch_guided_v2_dp(*hf->model, *pf, sd, syndrome, K, Delta, reach_prune != 0, use_fp0 != 0, use_fp1 != 0, tel, qskip);
-            } catch (...) { failure = std::current_exception(); }
-            Py_END_ALLOW_THREADS
-        }
-        if (failure) std::rethrow_exception(failure);
-        const double wall_s = now_sec() - t0;
-        const int n_log_limbs = hf->model->n_logical_limbs;
-        PyObject* clist = PyList_New(static_cast<Py_ssize_t>(res.terminal_log_masses.size()));
-        if (!clist) return nullptr;
-        Py_ssize_t idx = 0;
-        for (const auto& kv : res.terminal_log_masses) {
-            PyObject* tup = PyTuple_New(2);
-            if (!tup) { Py_DECREF(clist); return nullptr; }
-            PyObject* k_obj = logical_to_pylong(kv.first, n_log_limbs);
-            PyObject* v_obj = PyFloat_FromDouble(kv.second);
-            if (!k_obj || !v_obj) {
-                Py_XDECREF(k_obj); Py_XDECREF(v_obj); Py_DECREF(tup); Py_DECREF(clist);
-                return nullptr;
-            }
-            PyTuple_SET_ITEM(tup, 0, k_obj);
-            PyTuple_SET_ITEM(tup, 1, v_obj);
-            PyList_SET_ITEM(clist, idx++, tup);
-        }
-        PyObject* hat_obj = res.ok ? logical_to_pylong(res.logical_hat, n_log_limbs) : PyLong_FromLong(-1);
-        if (!hat_obj) { Py_DECREF(clist); return nullptr; }
-        PyObject* q_b = PyBytes_FromStringAndSize(reinterpret_cast<const char*>(q_out.data()), static_cast<Py_ssize_t>(q_out.size() * sizeof(float)));
-        if (!q_b) { Py_DECREF(hat_obj); Py_DECREF(clist); return nullptr; }
-        return Py_BuildValue(
-            "{s:i,s:N,s:d,s:d,s:N,s:K,s:K,s:I,s:I,s:I,s:I,s:d,s:d,s:N}",
-            "ok", res.ok ? 1 : 0, "hat", hat_obj,
-            "log_evidence", res.log_evidence, "gap", res.terminal_top_log_mass_gap,
-            "classes", clist, "transitions", static_cast<unsigned long long>(tel.transition_evals),
-            "total_post_states", static_cast<unsigned long long>(tel.total_post_states),
-            "processed_cols", tel.processed_cols,
-            "cap_cols", tel.cap_cols, "max_after_delta", tel.max_after_delta,
-            "dp_quiet_skips", qskip, "wall_s", wall_s, "bp_s", cav.bp_s, "q_bytes", q_b
-        );
     } catch (const std::exception& err) {
         PyErr_SetString(PyExc_ValueError, err.what()); return nullptr;
     }

@@ -18,6 +18,9 @@ mass and accounting in accelerated quiet-skip and lazy-merge routines.
 Other changes include BB adaptations, active-detector capacity guards,
 frame space sizing and validation before conversion to float64. This
 evaluator has no role in generating experiment predictions.
+On 24 December 2026 QEDO removed the older standalone extension modules,
+unused private decoder bindings and their supporting code from native/.
+The public Guided Frontier dependency and its version pin are unchanged.
 No study predictions, private panels or user records are distributed.
 
 BB72 circuits in study/circuits/bb_*.stim

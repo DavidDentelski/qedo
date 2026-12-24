@@ -4,6 +4,8 @@
 
 - Faults with effective probability exactly 0.5 are accepted. Earlier versions rejected such models, for example from `X_ERROR(0.5)`; probabilities above 0.5 are still rejected.
 
+- Trimmed the native audit evaluator by removing older standalone decoders and unused private bindings. The public Python API and the separate Guided Frontier v1.0.0 predictor are unchanged. Finish existing checkpointed runs with the build that created them. QEDO checks the evaluator binary when resuming.
+
 - `qa.audit(circuit, failures=...)` audits failures sampled and decoded outside QEDO. Give the shot count and, for each failed shot, its syndrome, the faults that fired (from Stim's `return_errors=True`), the true logical flips and the decoder's guess. QEDO maps Stim's faults to its own, checks that they reproduce each syndrome and truth, and draws the marking uniforms itself. The standard call with a decoder is unchanged. See `examples/offline_decoder.py` and `Auditor.audit_failures`.
 
 ## 0.5.0b1
