@@ -80,6 +80,35 @@ Options: `dem` names the Stim model you sampled from, as a `stim.DetectorErrorMo
 
 QEDO maps faults with the same detector and logical effect to one effective fault. The parity of their draws has that fault's probability, so the mapping is exact. It refuses a row whose prediction equals its truth, a row whose faults do not reproduce its syndrome and truth, a fired fault with probability zero, and a model that differs from the circuit's. It cannot check that the shots were drawn independently from that model, or that every failure was included. The bound holds only if they were. The shot count enters only the logical error rate; the bound on headroom uses the failures alone.
 
+## Noise that changes from shot to shot
+
+Some noise is simulated in two steps: draw a configuration, such as which qubits are found lost at readout, then sample shots from that configuration's circuit. Each configuration has its own circuit and its own optimal error rate. Which circuit to audit depends on what the decoder knows.
+
+**The decoder is told the configuration**, for example because lost qubits are detected at readout. Audit each configuration's circuit with its own decoder and add the counts. QEDO samples the shots, so it knows the fault behind every failure. You give only the circuit and the decoder of each configuration:
+
+```python
+import qedo as qa
+
+shots = failures = marked = 0
+for i, config in enumerate(configs):          # drawn as in your simulation
+    circuit = build_circuit(config)           # this configuration's circuit
+    decoder = build_decoder(config)           # your decoder, told the configuration
+    r = qa.audit(circuit, decoder, shots=n, seed=seed + i, exclusive=True)
+    shots += r.shots
+    failures += r.failures
+    marked += r.marked
+ler = failures / shots
+upper = qa.upper_bound(failures, marked)      # headroom bound for the averaged error rate
+```
+
+- Draw the configurations independently from their distribution and give each the same number of shots, fixed in advance. A configuration drawn k times can run once with k × n shots. Configurations without failures still count in `shots`.
+- What a configuration leaves hidden, such as when a lost qubit was lost, goes into its circuit as noise. Effects that occur only together form an `E` / `ELSE_CORRELATED_ERROR` chain, and `exclusive=True` audits such chains exactly. Without chains the option is not needed.
+- In each configuration, marked failures are no more frequent than optimal failures. The pooled unmarked share therefore bounds the headroom against the optimal decoder that is told the configuration, as yours is, and `marked / shots` estimates a lower bound on the averaged optimal error rate.
+- Do not audit one averaged circuit in this case. Its optimal decoder is not told the configuration, so its error rate can exceed what your decoder could reach, and the bound may not hold.
+- Cost: one model build per distinct configuration. Sampling and decoding scale with the total number of shots, and the search with the number of failures. Several workers follow the rule under Options.
+
+**The decoder is not told the configuration.** Its optimum then sees only the syndrome, and the right model is the average over configurations. Write it as one circuit in which every possible loss is a noise channel with its probability, and audit that circuit as usual. A loss at one moment that leaves the qubit fully mixed is `DEPOLARIZE1(0.75*q)`, with `q` the loss probability. A loss whose effects occur only together, such as an atom that stays lost, is an `E` / `ELSE_CORRELATED_ERROR` chain audited with `exclusive=True`. A group can have at most 255 outcomes.
+
 ## Frozen record format
 
 An evaluator can call `auditor.replay(errors=E, syndromes=S, truth=Y, uniforms=U, predictions=G)` to score previously frozen predictions without invoking a decoder. The CLI `run --records` and `build --records` instead compute predictions using a supplied decoder. Supply the following NPZ fields.

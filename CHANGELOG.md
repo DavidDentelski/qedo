@@ -4,6 +4,8 @@
 
 - `exclusive=True` (command line: `--exclusive`) audits mutually exclusive outcomes: each Pauli or depolarizing channel target and each `E`/`ELSE_CORRELATED_ERROR` chain is one group, sampled and searched as a whole. This covers noise that Stim's detector error model cannot represent exactly, such as `PAULI_CHANNEL_2` and `ELSE_CORRELATED_ERROR`. The default binary audit is unchanged. See [API](docs/API.md#mutually-exclusive-outcomes).
 
+- Documented noise that changes from shot to shot, such as heralded loss: audit each configuration's circuit with `exclusive=True` and add the counts, or audit one averaged circuit when the decoder is not told the configuration. No code changes. See [API](docs/API.md#noise-that-changes-from-shot-to-shot).
+
 - Faults with effective probability exactly 0.5 are accepted. Earlier versions rejected such models, for example from `X_ERROR(0.5)`; probabilities above 0.5 are still rejected.
 
 - Trimmed the native audit evaluator by removing older standalone decoders and unused private bindings. The public Python API and the separate Guided Frontier v1.0.0 predictor are unchanged. Finish existing checkpointed runs with the build that created them. QEDO checks the evaluator binary when resuming.
