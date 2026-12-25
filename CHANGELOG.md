@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.6.1
 
 - Added `paper/` with the circuits, data and scripts behind every figure and table of the paper. See [paper/README.md](paper/README.md).
 

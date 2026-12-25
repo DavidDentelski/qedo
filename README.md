@@ -10,7 +10,7 @@ QEDO puts an upper confidence bound on how much a better decoder could reduce yo
 
 A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative reduction would bring that rate to 0.95%. A wide bound leaves the question open.
 
-**Research beta 0.6.0b1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
+**Research beta 0.6.1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
 
 [Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Paper data](paper/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
 
@@ -22,7 +22,7 @@ Use Linux x86-64 or Ubuntu on WSL2 with Python 3.12, venv, Python development he
 git clone https://github.com/DavidDentelski/qedo.git
 cd qedo
 bash install.sh
-source "$HOME/.local/share/qedo/0.6.0b1/bin/activate"
+source "$HOME/.local/share/qedo/0.6.1/bin/activate"
 qedo demo
 ```
 

@@ -9,5 +9,5 @@ $ErrorActionPreference = 'Stop'
         $value.Replace('\','/')
     }
 })
-wsl.exe --distribution Ubuntu --exec bash -c 'exec "$HOME/.local/share/qedo/0.6.0b1/bin/qedo" "$@"' qedo @forward
+wsl.exe --distribution Ubuntu --exec bash -c 'exec "$HOME/.local/share/qedo/0.6.1/bin/qedo" "$@"' qedo @forward
 if ($LASTEXITCODE -ne 0) { throw "QEDO exited with status $LASTEXITCODE." }
