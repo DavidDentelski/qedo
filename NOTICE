@@ -25,7 +25,7 @@ unused private decoder bindings and their supporting code from native/.
 The public Guided Frontier dependency and its version pin are unchanged.
 No study predictions, private panels or user records are distributed.
 
-BB72 circuits in study/circuits/bb_*.stim
+BB72 circuits in study/circuits/bb_*.stim and paper/circuits/bb72.stim
 Copyright 2026 The QArena authors
 These four files are licensed under the Apache License, Version 2.0.
 David Dentelski adapted the X and Z circuits of QArena's bb72-bravyi-v1

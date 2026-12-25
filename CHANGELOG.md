@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `paper/` with the circuits, data and scripts behind every figure and table of the paper. See [paper/README.md](paper/README.md).
+
 - `QEDO_SHARE_AUDIT=1` (Linux, opt-in) forks the audit workers from one evaluator model instead of building one per worker. On four archived BB90 and Gross failures with four workers, peak memory fell by 72%. It covers the shared public-GF path and `audit_failures`; other cases, including the exclusive model, keep separate builds. The search and the marks are unchanged. See [API](docs/API.md).
 
 ## 0.6.0b1

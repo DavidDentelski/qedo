@@ -1,0 +1,5 @@
+d,decoder,failures,marked,blind_lo,blind_hi,true_H,true_note
+4,UIUF,2210,1986,0.02155,0.11845,0.09983504,exact
+4,GF,2019,2019,0.0,0.00252,1.69e-07,exact
+6,UIUF,905,539,0.31523,0.44612,0.40589,"estimated, 95% [0.40073, 0.41096]"
+6,GF,540,540,0.0,0.00936,4.06e-06,"estimated, 95% [0, 0.000474]"

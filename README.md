@@ -12,7 +12,7 @@ A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative
 
 **Research beta 0.6.0b1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
 
-[Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
+[Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Paper data](paper/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
 
 ## Getting started
 
