@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- `QEDO_SHARE_AUDIT=1` (Linux, opt-in) forks the audit workers from one evaluator model instead of building one per worker. On four archived BB90 and Gross failures with four workers, peak memory fell by 72%. It covers the shared public-GF path and `audit_failures`; other cases, including the exclusive model, keep separate builds. The search and the marks are unchanged. See [API](docs/API.md).
+
 ## 0.6.0b1
 
 - `exclusive=True` (command line: `--exclusive`) audits mutually exclusive outcomes: each Pauli or depolarizing channel target and each `E`/`ELSE_CORRELATED_ERROR` chain is one group, sampled and searched as a whole. This covers noise that Stim's detector error model cannot represent exactly, such as `PAULI_CHANNEL_2` and `ELSE_CORRELATED_ERROR`. The default binary audit is unchanged. See [API](docs/API.md#mutually-exclusive-outcomes).

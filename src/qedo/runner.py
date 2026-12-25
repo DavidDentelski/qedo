@@ -108,6 +108,41 @@ def _init_audit(text, settings):
     _auditor = (compile_model(text, _exclusive(settings)), settings)
 
 
+def _init_inherited_audit(model, settings):
+    # Only the evaluator is inherited. Every job has its own worker-local workspace.
+    global _auditor
+    _auditor = (model, settings)
+
+
+def _can_share_audit(model, settings):
+    # Forking Python with native or Python threads is unsafe. Opt in only for
+    # standalone Linux jobs, and use the original spawn path in other cases.
+    if (os.environ.get("QEDO_SHARE_AUDIT") != "1" or _exclusive(settings)
+            or platform.system() != "Linux" or model.clients
+            or "fork" not in multiprocessing.get_all_start_methods()):
+        return False
+    try:
+        return len(os.listdir("/proc/self/task")) == 1
+    except OSError:
+        return False
+
+
+def _audit_pool(model, text, settings, workers):
+    if _can_share_audit(model, settings):
+        return ProcessPoolExecutor(
+            workers,
+            mp_context=multiprocessing.get_context("fork"),
+            initializer=_init_inherited_audit,
+            initargs=(model, settings),
+        )
+    return ProcessPoolExecutor(
+        workers,
+        mp_context=multiprocessing.get_context("spawn"),
+        initializer=_init_audit,
+        initargs=(text, settings),
+    )
+
+
 def _audit_one(job):
     # One failure: its own path, truth, guess and uniform. Marks are never shared.
     cols, y, g, u = job
@@ -182,12 +217,7 @@ def _shared(model, text, config, name, records, todo, workers, keep):
                 marks = [np.zeros((len(w[3]), 3), np.uint8) for w in window]
                 spent = [0.0] * len(window)
                 if jobs and pool is None:
-                    pool = ProcessPoolExecutor(
-                        workers,
-                        mp_context=multiprocessing.get_context("spawn"),
-                        initializer=_init_audit,
-                        initargs=(text, config),
-                    )
+                    pool = _audit_pool(model, text, config, workers)
                 results = pool.map(_audit_one, jobs) if jobs else []
                 for (k, r), (row, dt) in zip(where, results, strict=True):
                     marks[k][r] = row
@@ -608,12 +638,7 @@ class Auditor:
         else:
             config = dict(audit_width=self.width, engine=self.engine, **self._noise())
             jobs = [(c, int(y[r]), int(g[r]), float(u[r])) for r, c in enumerate(paths)]
-            with ProcessPoolExecutor(
-                min(workers, f),
-                mp_context=multiprocessing.get_context("spawn"),
-                initializer=_init_audit,
-                initargs=(self.text, config),
-            ) as pool:
+            with _audit_pool(model, self.text, config, min(workers, f)) as pool:
                 out = list(pool.map(_audit_one, jobs))
             m = np.array([row for row, _ in out], np.uint8).reshape(f, 3)
             spent = sum(dt for _, dt in out)
