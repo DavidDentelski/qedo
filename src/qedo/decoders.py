@@ -13,7 +13,6 @@ Name           Decoder                                      Install
 ``relay-bp``   Relay-BP, 50 sets (relay-bp)                 ``qedo[relay]``
 ``tesseract``  Tesseract, beam 3                            ``qedo[tesseract]``
 ``gfr``        Guided Frontier with joint recheck           included
-``gff``        Guided Frontier with a filtered second pass  included
 =============  ===========================================  =====================
 
 The settings are those of the QEDO paper. ``decoder(name, circuit)`` returns a
@@ -26,7 +25,7 @@ import math
 
 import numpy as np
 
-EXTRA = ("cm", "bposd", "relay-bp", "tesseract", "gfr", "gff")
+EXTRA = ("cm", "bposd", "relay-bp", "tesseract", "gfr")
 PACKAGES = {
     "cm": "pymatching",
     "bposd": "ldpc",
@@ -113,7 +112,7 @@ def _cm(circuit, model):
     except ValueError as exc:
         raise ValueError(
             "cm needs a circuit whose errors decompose into matching edges, such as a "
-            "surface code. Use bposd, relay-bp, tesseract, gfr or gff instead."
+            "surface code. Use bposd, relay-bp, tesseract or gfr instead."
         ) from exc
     m = pymatching.Matching.from_detector_error_model(dem, enable_correlations=True)
     strides = 1 << np.arange(circuit.num_observables)
@@ -161,19 +160,19 @@ def _tesseract(circuit, model):
 
 
 # ---------------------------------------------------------------------------
-# Guided Frontier variants. Both search QEDO's internal joint model, the model
+# Guided Frontier with joint recheck. It searches QEDO's internal joint model, the model
 # the audit already builds (all detectors, no screen, K = 256, deltas 10 and 15).
 
 
-def _frontier(m, v, width, window, beta=0.75, window2=0.0, priors=None, paths=0):
+def _frontier(m, v, width, window, beta=0.75, priors=None):
     from ._gf import _native
 
     return _native.v2_decode_frontier(
         m._ha[0], m._pf, m._ha[1], m._pr, m._remap_f2r, m._eng,
         m._marg_p1 if priors is None else priors,
         np.ascontiguousarray(v, np.uint8),
-        int(width), float(window), float(window2), 0.0, 24, 0.85, 12.0, 8.0, float(beta),
-        1.0, 1.0, 1, 1, 0, 0, 1, int(paths),
+        int(width), float(window), 0.0, 0.0, 24, 0.85, 12.0, 8.0, float(beta),
+        1.0, 1.0, 1, 1, 0, 0, 1, 0,
     )
 
 
@@ -281,63 +280,15 @@ def _gfr(circuit, model):
     return run
 
 
-def _gff(circuit, model):
-    """GF256 on the joint model, then a filtered second pass.
-
-    The second pass keeps the 2,500 faults ranked highest by belief propagation plus the
-    GF256 path, solves at width 512, and replaces the GF256 answer only when its path log
-    likelihood improves by at least 5 nats.
-    """
-    from . import _engine as E
-
-    m = model.gf
-    D, L, p = model.D, model.L, model.p
-    cost = np.log((1 - p) / p)
-
-    def restrict(v, J):
-        Dj = D[:, J]
-        active = np.unique(Dj.indices)
-        if v[active].sum() != v.sum():
-            return None, None
-        mj = E.FrontierDecoder.from_parity_check(
-            Dj[active, :], L[:, J], p[J], m_screen=None, K=256, deltas=(10.0, 15.0)
-        )
-        return mj, v[active]
-
-    def one(v):
-        r = _frontier(m, v, 256, 10, 0.75, 15, paths=1)
-        g = int(r["hat"]) if r["ok"] else 0
-        base = r["reps"].get(g)
-        if base is None:
-            return g
-        rank = E.select(D, p, v)
-        J = np.array(sorted(set(rank[:2500]) | set(base)), dtype=np.intp)
-        mj, w = restrict(v, J)
-        if mj is None:
-            return g
-        out = _frontier(mj, w, 512, 16, 0.75, 0, paths=1)
-        raw = int(out["hat"]) if out["ok"] else g
-        path = out["reps"].get(raw)
-        if path is None or raw == g:
-            return g
-        gain = float(cost[base].sum() - cost[J[path]].sum())
-        return raw if gain >= 5 else g
-
-    def run(s):
-        return np.array([one(v) for v in s], np.int64)
-
-    return run
-
-
 _BUILD = {"cm": _cm, "bposd": _bposd, "relay-bp": _relay, "tesseract": _tesseract,
-          "gfr": _gfr, "gff": _gff}
+          "gfr": _gfr}
 
 
 def build(name, circuit, model=None):
     """A batched predictor for a built-in name: detector rows (n, detectors) -> frames (n,)."""
     if name not in _BUILD:
         raise ValueError(f"Unknown decoder {name!r}. Expected one of {', '.join(EXTRA)}.")
-    if name in ("gfr", "gff") and (model is None or not hasattr(model, "gf")):
+    if name == "gfr" and (model is None or not hasattr(model, "gf")):
         from ._model import Model, circuit_text
 
         model = Model(circuit_text(circuit))

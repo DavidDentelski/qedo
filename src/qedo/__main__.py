@@ -10,7 +10,7 @@ from . import Auditor, __version__, Scorer, cases, from_counts
 from .panel import evaluate, predict
 from ._storage import write
 
-DECODERS = ["gf", "gf256", "pymatching", "cm", "bposd", "relay-bp", "tesseract", "gfr", "gff"]
+DECODERS = ["gf", "gf256", "pymatching", "cm", "bposd", "relay-bp", "tesseract", "gfr"]
 
 
 def parser():

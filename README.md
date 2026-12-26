@@ -79,7 +79,6 @@ qedo run memory.stim --decoder bposd --shots 10000 --seed 17
 |---|---|---|
 | `gf`, `gf256` | Guided Frontier v1.0.0, default and wide search | included |
 | `gfr` | Guided Frontier with a joint recheck of uncertain shots | included |
-| `gff` | Guided Frontier with a filtered second pass | included |
 | `pymatching` | Minimum-weight matching | `pip install "qedo[matching]"` |
 | `cm` | Correlated matching (PyMatching) | `pip install "qedo[matching]"` |
 | `bposd` | BP+OSD-CS, order 4 (ldpc) | `pip install "qedo[bposd]"` |

@@ -56,8 +56,8 @@ def test_each_name_decodes_repetition_like_majority(name):
     assert int((g != y).sum()) == int((majority != y).sum())
 
 
-@pytest.mark.parametrize("name", ["gfr", "gff"])
-def test_frontier_variants_are_deterministic_and_at_least_as_good_on_surface(name):
+def test_gfr_is_deterministic_and_at_least_as_good_on_surface():
+    name = "gfr"
     m, s, y = _sample(SURFACE, 300, 2)
     a, b = m.predict(name, s), m.predict(name, s)
     assert np.array_equal(a, b)
@@ -89,8 +89,8 @@ def test_missing_extra_gives_install_hint(monkeypatch):
 def test_workers_checkpoint_panel_and_command_line(tmp_path, monkeypatch, capsys):
     import json
 
-    one = qa.audit(SURFACE, decoder="gff", shots=512, seed=6, batch_size=128)
-    two = qa.audit(SURFACE, decoder="gff", shots=512, seed=6, batch_size=128, workers=2)
+    one = qa.audit(SURFACE, decoder="gfr", shots=512, seed=6, batch_size=128)
+    two = qa.audit(SURFACE, decoder="gfr", shots=512, seed=6, batch_size=128, workers=2)
     assert (one.failures, one.marked) == (two.failures, two.marked)
     ck = tmp_path / "ck"
     with qa.Auditor(SURFACE) as a:

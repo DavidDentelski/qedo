@@ -34,14 +34,13 @@ Pass a name as `decoder` to `qa.audit`, `Auditor.evaluate`, `qa.build`, `qa.pred
 |---|---|---|
 | `gf`, `gf256` | Unmodified Guided Frontier v1.0.0 in an isolated process | included |
 | `gfr` | GF 1.1.2 with BP screen and X/Z conditioning. A shot that does not converge or decides at a Frontier rung with a top-two gap below 8 nats is rechecked on the joint model: sweeps of width 256, 1,024 and 2,048, an optional split on one uncertain fault, summed class masses and a final width-4,096 sweep | included |
-| `gff` | GF256 on the joint model, then a second pass restricted to the 2,500 faults ranked highest by belief propagation plus the GF256 path, at width 512. The GF256 answer is replaced only when the path log likelihood improves by at least 5 nats | included |
 | `pymatching` | `Matching.from_detector_error_model` on the decomposed model | `pymatching` |
 | `cm` | As `pymatching`, with `enable_correlations=True` | `pymatching` 2.3 or later |
 | `bposd` | `ldpc.BpOsdDecoder`: 30 iterations, minimum-sum with scaling 0.8, parallel schedule, OSD-CS order 4 | `ldpc` 2.4 |
 | `relay-bp` | `relay_bp.RelayDecoderF32`: gamma0 0.2, 500 first-set iterations, 50 sets of 50, gamma range (-0.24, 0.66), stop after 10 converged, seed 913046 | `relay-bp` 0.3 |
 | `tesseract` | `TesseractConfig`: beam 3, queue limit 200,000, seed 17 | `tesseract-decoder` |
 
-`bposd` and `relay-bp` use the merged detector error model in Stim's order. The outside decoders use the settings of the QEDO paper. `gfr` and `gff` search the joint model that the audit already builds and return a zero frame where GF would abstain. Each needs about twice the peak memory of `gf256` per worker, about 1.5 GiB on the Gross code. `qa.decoder(name, circuit)` returns any of the new names as a function of the detector rows.
+`bposd` and `relay-bp` use the merged detector error model in Stim's order. The outside decoders use the settings of the QEDO paper. `gfr` searches the joint model that the audit already builds and returns a zero frame where GF would abstain. It needs about twice the peak memory of `gf256` per worker, about 1.5 GiB on the Gross code. `qa.decoder(name, circuit)` returns any of the new names as a function of the detector rows.
 
 ```python
 import qedo as qa

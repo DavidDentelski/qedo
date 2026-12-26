@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Built-in decoders by name: `cm` (correlated matching), `bposd`, `relay-bp` and `tesseract` with the paper's settings, each behind an optional extra (`qedo[bposd]`, `qedo[relay]`, `qedo[tesseract]`, or `qedo[decoders]` for all), and two Guided Frontier variants included with QEDO: `gfr`, a joint recheck of uncertain shots, and `gff`, a filtered second pass. `qa.decoder(name, circuit)` returns any of them as a function. Each loads only when named. The `gf`, `gf256` and `pymatching` paths, their results and existing checkpoints are unchanged. See [API](docs/API.md#built-in-decoders).
+- Built-in decoders by name: `cm` (correlated matching), `bposd`, `relay-bp` and `tesseract` with the paper's settings, each behind an optional extra (`qedo[bposd]`, `qedo[relay]`, `qedo[tesseract]`, or `qedo[decoders]` for all), and `gfr`, a Guided Frontier variant included with QEDO that rechecks uncertain shots on the joint model. `qa.decoder(name, circuit)` returns any of them as a function. Each loads only when named. The `gf`, `gf256` and `pymatching` paths, their results and existing checkpoints are unchanged. See [API](docs/API.md#built-in-decoders).
 
 ## 0.6.1
 
