@@ -19,6 +19,10 @@ readme = "README.md"
 
 [project.optional-dependencies]
 matching = ["pymatching>=2.3,<3"]
+bposd = ["ldpc>=2.4,<3"]
+relay = ["relay-bp>=0.3,<0.4"]
+tesseract = ["tesseract-decoder"]
+decoders = ["pymatching>=2.3,<3", "ldpc>=2.4,<3", "relay-bp>=0.3,<0.4", "tesseract-decoder"]
 study = ["matplotlib>=3.8"]
 test = ["pytest>=8"]
 

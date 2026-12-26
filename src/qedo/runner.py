@@ -25,7 +25,9 @@ from ._result import Result, counts, probability
 def _name(decoder):
     if callable(decoder):
         return getattr(decoder, "__name__", type(decoder).__name__)
-    if decoder not in ("gf", "gf256", "pymatching"):
+    from .decoders import EXTRA
+
+    if decoder not in ("gf", "gf256", "pymatching", *EXTRA):
         raise ValueError("Unknown decoder.")
     return decoder
 
@@ -41,7 +43,17 @@ def _fingerprint(decoder):
         scipy=scipy.__version__,
         stim=stim.__version__,
         matching=importlib.metadata.version("pymatching") if decoder == "pymatching" else None,
+        **_extra_versions(decoder),
     )
+
+
+def _extra_versions(decoder):
+    # Present only for the optional built-in names, so older checkpoints keep their keys.
+    from . import decoders
+
+    if not isinstance(decoder, str) or decoder not in decoders.EXTRA:
+        return {}
+    return {"builtin": decoder, "package": decoders.versions(decoder)}
 
 
 def _read_frozen(model, path, config):

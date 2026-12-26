@@ -154,7 +154,17 @@ class Model:
                     raise ValueError("Install the matching extra for PyMatching.") from exc
                 self.matching = pymatching.Matching.from_detector_error_model(self._matching_dem())
             return labels(self.matching.decode_batch(s.copy()), len(s), self.bits)
-        raise ValueError("Expected gf, gf256, pymatching or a batched prediction function.")
+        from . import decoders
+
+        if decoder in decoders.EXTRA:
+            built = self.__dict__.setdefault("_extra", {})
+            if decoder not in built:
+                built[decoder] = decoders.build(decoder, self.c, self)
+            return labels(built[decoder](s.copy()), len(s), self.bits)
+        raise ValueError(
+            "Expected gf, gf256, pymatching, " + ", ".join(decoders.EXTRA)
+            + " or a batched prediction function."
+        )
 
     def _matching_dem(self):
         return self.c.detector_error_model(decompose_errors=True)

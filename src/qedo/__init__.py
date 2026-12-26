@@ -10,5 +10,6 @@ __all__ = ["PublicGF", "Scorer", "cases", "inputs", "circuit", "from_counts"]
 from .runner import Auditor, audit
 from .panel import build, evaluate, predict
 from ._result import Result, upper_bound
+from .decoders import decoder
 
-__all__ += ["Auditor", "audit", "build", "evaluate", "predict", "Result", "upper_bound"]
+__all__ += ["Auditor", "audit", "build", "evaluate", "predict", "Result", "upper_bound", "decoder"]

@@ -63,6 +63,31 @@ Your function receives a binary matrix with one detector row per shot. Return an
 | Give an external decoder only public inputs | [Separate prediction and scoring](docs/PANELS.md) |
 | Check the reported bounds from counts | [Reproduce the tables and figures](results/README.md) |
 
+### Built-in decoders
+
+To audit a standard decoder you do not need to write one. Pass its name:
+
+```python
+result = qa.audit("memory.stim", decoder="bposd", shots=10_000, seed=17)
+```
+
+```powershell
+qedo run memory.stim --decoder bposd --shots 10000 --seed 17
+```
+
+| Name | Decoder | Install |
+|---|---|---|
+| `gf`, `gf256` | Guided Frontier v1.0.0, default and wide search | included |
+| `gfr` | Guided Frontier with a joint recheck of uncertain shots | included |
+| `gff` | Guided Frontier with a filtered second pass | included |
+| `pymatching` | Minimum-weight matching | `pip install "qedo[matching]"` |
+| `cm` | Correlated matching (PyMatching) | `pip install "qedo[matching]"` |
+| `bposd` | BP+OSD-CS, order 4 (ldpc) | `pip install "qedo[bposd]"` |
+| `relay-bp` | Relay-BP, 50 sets (relay-bp) | `pip install "qedo[relay]"` |
+| `tesseract` | Tesseract, beam 3 | `pip install "qedo[tesseract]"` |
+
+`pip install "qedo[decoders]"` installs all of them. Settings are fixed and listed in the [API](docs/API.md#built-in-decoders). Matching needs a circuit whose errors decompose into edges, such as a surface code. `qa.decoder(name, circuit)` returns the same decoder as a plain function for your own sampling or for `failures=`.
+
 For noise with mutually exclusive outcomes, such as `PAULI_CHANNEL_2` or `ELSE_CORRELATED_ERROR`, pass `exclusive=True` (or `--exclusive`). See [the API](docs/API.md#mutually-exclusive-outcomes).
 
 ## What is being measured?
