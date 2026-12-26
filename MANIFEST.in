@@ -15,4 +15,3 @@ recursive-include tools *.ps1 *.txt *.md
 include .github/workflows/tests.yml
 include install.sh CITATION.cff CHANGELOG.md CONTRIBUTING.md
 recursive-include results *.csv *.md *.json *.png *.py
-recursive-include paper *.csv *.md *.py *.stim *.pdf
