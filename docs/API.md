@@ -18,7 +18,7 @@ The supported experiment uses the undecomposed effective detector error model. R
 
 ### Options
 
-- `decoder` can be `gf`, `gf256`, `pymatching`, or a trusted Python callable receiving only a copy of the uint8 detector matrix. It returns a 1D integer vector, or a 2D integer or boolean matrix with one bit per observable. Specify a deterministic fallback for every shot. No abstentions or postselection. Both public GF options retain nonconverged shots with a zero frame. The result records their count.
+- `decoder` can be a [built-in name](#built-in-decoders) or a trusted Python callable receiving only a copy of the uint8 detector matrix. It returns a 1D integer vector, or a 2D integer or boolean matrix with one bit per observable. Specify a deterministic fallback for every shot. No abstentions or postselection. Both public GF options retain nonconverged shots with a zero frame. The result records their count.
 - `shots` must be a fixed positive integer selected before evaluation. A seed and batch size define stable, separately spawned fault and count streams. Worker count is independent of these streams. A seed omitted on a new run is generated privately. For a reproducible standalone run provide a seed and retain it privately, or use a checkpoint.
 - `audit_width` from 1 to 131072 sets the primary and representative searches. This experimental knob never changes decoder predictions. The primary window is 16, guide beta 0.40 and regional widths 16384, 32768 and 16384. Regions stop once a mark is certain. No monotone improvement guarantee applies. Large widths may exhaust memory.
 - `engine="reference"` disables the accelerated audit paths and uses full mass buffers and the original allocation routine. Both modes share a compiled implementation. Use it for regression testing.
@@ -28,7 +28,7 @@ The supported experiment uses the undecomposed effective detector error model. R
 
 ## Built-in decoders
 
-Pass a name as `decoder` to `qa.audit`, `Auditor.evaluate`, `qa.build`, `qa.predict` or the command line. Each decoder is loaded the first time it is named; importing QEDO loads none of the optional packages. Every decoder receives only the detector rows. A checkpoint records the name and the outside package version.
+Pass a name as `decoder` to `qa.audit`, `Auditor.evaluate`, `qa.build`, `qa.predict` or the command line. Each decoder is loaded the first time it is named; importing QEDO loads none of the optional packages. Every decoder receives only the detector rows. A checkpoint records the name, the outside package version and any decoder arguments.
 
 | Name | Settings | Package |
 |---|---|---|
@@ -40,7 +40,7 @@ Pass a name as `decoder` to `qa.audit`, `Auditor.evaluate`, `qa.build`, `qa.pred
 | `relay-bp` | `relay_bp.RelayDecoderF32`: gamma0 0.2, 500 first-set iterations, 50 sets of 50, gamma range (-0.24, 0.66), stop after 10 converged, seed 913046 | `relay-bp` 0.3 |
 | `tesseract` | `TesseractConfig`: beam 3, queue limit 200,000, seed 17 | `tesseract-decoder` |
 
-`bposd` and `relay-bp` use the merged detector error model in Stim's order. The outside decoders use the settings of the QEDO paper. `gfr` searches the joint model that the audit already builds and returns a zero frame where GF would abstain. It needs about twice the peak memory of `gf256` per worker, about 1.5 GiB on the Gross code. `qa.decoder(name, circuit)` returns any of the new names as a function of the detector rows.
+`bposd` and `relay-bp` use the merged detector error model in Stim's order. Without arguments the outside decoders use the settings of the QEDO paper, listed above. `gfr` searches the joint model that the audit already builds and returns a zero frame where GF would abstain. It needs about twice the peak memory of `gf256` per worker, about 1.5 GiB on the Gross code. `qa.decoder(name, circuit)` returns any of the new names as a function of the detector rows.
 
 ```python
 import qedo as qa
@@ -48,6 +48,21 @@ import qedo as qa
 predict = qa.decoder("relay-bp", "memory.stim")
 frames = predict(detector_rows)        # one integer frame per row
 ```
+
+### Your own decoder settings
+
+For `bposd`, `relay-bp` and `tesseract`, `decoder_args` passes keyword arguments to the package's constructor (`ldpc.BpOsdDecoder`, `relay_bp.RelayDecoderF32`, `tesseract.TesseractConfig`). With arguments, QEDO passes only those, so the package's own defaults apply to every argument you leave out; the paper's settings are not mixed in. QEDO supplies only the check matrix and error probabilities (`bposd`, `relay-bp`) or the detector error model (`tesseract`). An argument name the package does not know raises the package's own error.
+
+```python
+qa.audit("memory.stim", decoder="relay-bp", shots=10_000, seed=17,
+         decoder_args={"gamma0": 0.1, "pre_iter": 80, "num_sets": 100, "stop_nconv": 5})
+qa.decoder("bposd", "memory.stim", max_iter=100, osd_method="osd_cs", osd_order=10)
+```
+
+- The same keyword works in `Auditor.evaluate`, `qa.build` and `qa.predict`. On the command line repeat `--decoder-arg KEY=VALUE` with `run`, `build`, `predict` and `evaluate --decoder`. A value is read as JSON (`10`, `0.5`, `true`, `null`, `[-0.2, 0.6]`) and otherwise as text.
+- Values must be numbers, strings, booleans, `None` or lists of them. Lists reach the package as tuples, for example `gamma_dist_interval`.
+- The result and its JSON output show the arguments. A checkpoint stores them, so a run with other arguments, or with none, needs a new directory. Runs without arguments keep their previous checkpoints.
+- `gf`, `gf256`, `gfr`, `pymatching` and `cm` take no arguments. For other settings of those, or another decoder, pass your own function as `decoder`.
 
 ## Mutually exclusive outcomes
 

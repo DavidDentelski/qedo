@@ -85,7 +85,18 @@ qedo run memory.stim --decoder bposd --shots 10000 --seed 17
 | `relay-bp` | Relay-BP, 50 sets (relay-bp) | `pip install "qedo[relay]"` |
 | `tesseract` | Tesseract, beam 3 | `pip install "qedo[tesseract]"` |
 
-`pip install "qedo[decoders]"` installs all of them. Settings are fixed and listed in the [API](docs/API.md#built-in-decoders). Matching needs a circuit whose errors decompose into edges, such as a surface code. `qa.decoder(name, circuit)` returns the same decoder as a plain function for your own sampling or for `failures=`.
+`pip install "qedo[decoders]"` installs all of them. Without arguments each uses the settings of the QEDO paper, listed in the [API](docs/API.md#built-in-decoders). For `bposd`, `relay-bp` and `tesseract` you can pass your own constructor arguments instead, exactly as in your own code; the package's defaults fill in the rest:
+
+```python
+qa.audit("memory.stim", decoder="bposd", shots=10_000, seed=17,
+         decoder_args={"max_iter": 100, "osd_method": "osd_cs", "osd_order": 10})
+```
+
+```powershell
+qedo run memory.stim --decoder bposd --shots 10000 --seed 17 --decoder-arg max_iter=100 --decoder-arg osd_method=osd_cs --decoder-arg osd_order=10
+```
+
+Matching needs a circuit whose errors decompose into edges, such as a surface code. `qa.decoder(name, circuit)` returns the same decoder as a plain function for your own sampling or for `failures=`.
 
 For noise with mutually exclusive outcomes, such as `PAULI_CHANNEL_2` or `ELSE_CORRELATED_ERROR`, pass `exclusive=True` (or `--exclusive`). See [the API](docs/API.md#mutually-exclusive-outcomes).
 

@@ -47,6 +47,7 @@ class Result:
     reused_marks: int = 0
     nonconverged: int = 0
     exclusive: bool = False
+    decoder_args: dict | None = None
 
     @property
     def unmarked(self):
@@ -71,8 +72,11 @@ class Result:
         return "below_threshold" if self.upper < self.threshold else "unresolved"
 
     def to_dict(self):
+        d = asdict(self)
+        if d["decoder_args"] is None:
+            del d["decoder_args"]  # absent for preset and custom decoders, as before
         return dict(
-            asdict(self),
+            d,
             unmarked=self.unmarked,
             ler=self.ler,
             upper=self.upper,
@@ -84,6 +88,7 @@ class Result:
     def summary(self):
         lines = [
             f"QEDO   {self.decoder}   {self.method}" + ("   exclusive outcomes" if self.exclusive else ""),
+            *([f"Decoder arguments   {self.decoder_args}"] if self.decoder_args is not None else []),
             f"{self.shots:,} shots   {self.failures:,} block failures   LER {self.ler:.5%}",
             f"{self.marked:,} marked   {self.unmarked:,} unmarked   audit width {self.audit_width:,}",
         ]

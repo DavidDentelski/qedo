@@ -77,8 +77,15 @@ def _verify_public(pub, plan=None):
     return meta
 
 
-def predict(public, decoder="gf", *, details=False):
-    """Use public inputs only. With details return (frames, convergence or None, CPU seconds)."""
+def predict(public, decoder="gf", *, details=False, decoder_args=None):
+    """Use public inputs only. With details return (frames, convergence or None, CPU seconds).
+
+    decoder_args: keyword arguments for bposd, relay-bp or tesseract (see Auditor.evaluate).
+    """
+    if decoder_args is not None:
+        from .decoders import check_args
+
+        decoder_args = check_args(decoder, decoder_args)
     pub = Path(public)
     meta = _verify_public(pub)
     text = circuit_text(pub / "circuit.stim")
@@ -97,7 +104,7 @@ def predict(public, decoder="gf", *, details=False):
                 cpu += elapsed
             else:
                 start = time.process_time()
-                g = model.predict(decoder, s)
+                g = model.predict(decoder, s, None, decoder_args)
                 cpu += time.process_time() - start
             out.append(g)
     finally:

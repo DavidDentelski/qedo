@@ -15,8 +15,12 @@ Name           Decoder                                      Install
 ``gfr``        Guided Frontier with joint recheck           included
 =============  ===========================================  =====================
 
-The settings are those of the QEDO paper. ``decoder(name, circuit)`` returns a
-callable for use outside ``Auditor.evaluate``, for example with your own sampling.
+Without arguments the settings are those of the QEDO paper. For ``bposd``, ``relay-bp``
+and ``tesseract`` you may pass your own keyword arguments instead: they go unchanged to
+the package's constructor, which then uses its own defaults for everything else. QEDO
+supplies only the check matrix and error probabilities (or the detector error model).
+``decoder(name, circuit, **args)`` returns a callable for use outside
+``Auditor.evaluate``, for example with your own sampling.
 """
 
 from __future__ import annotations
@@ -33,6 +37,28 @@ PACKAGES = {
     "tesseract": "tesseract-decoder",
 }
 EXTRAS = {"cm": "matching", "bposd": "bposd", "relay-bp": "relay", "tesseract": "tesseract"}
+TUNABLE = ("bposd", "relay-bp", "tesseract")
+
+
+def check_args(name, args):
+    """Validate decoder_args for ``name``: None, or a dict of keyword arguments."""
+    if args is None:
+        return None
+    if name not in TUNABLE:
+        raise ValueError(
+            f"decoder_args applies to {', '.join(TUNABLE)}; {name} takes no arguments."
+        )
+    if not isinstance(args, dict) or not all(isinstance(k, str) for k in args):
+        raise ValueError("decoder_args must be a dict of keyword arguments.")
+    import json
+
+    try:
+        json.dumps(args, allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "decoder_args values must be numbers, strings, booleans, None or lists of them."
+        ) from exc
+    return dict(args)
 
 
 def _need(name):
@@ -123,30 +149,42 @@ def _cm(circuit, model):
     return run
 
 
-def _bposd(circuit, model):
+# The QEDO paper's settings, used when no decoder_args are given.
+PRESETS = {
+    "bposd": dict(max_iter=30, bp_method="minimum_sum", ms_scaling_factor=0.8,
+                  schedule="parallel", osd_method="osd_cs", osd_order=4),
+    "relay-bp": dict(gamma0=0.2, pre_iter=500, num_sets=50, set_max_iter=50,
+                     gamma_dist_interval=(-0.24, 0.66), stop_nconv=10, seed=913046),
+    "tesseract": dict(det_beam=3, pqlimit=200000, seed=17),
+}
+
+
+def _settings(name, args):
+    # No arguments: the paper preset. Arguments: exactly those, on the package defaults.
+    # JSON-style lists become tuples, which the Rust and C++ bindings expect for pairs.
+    if args is None:
+        return dict(PRESETS[name])
+    return {k: tuple(v) if isinstance(v, list) else v for k, v in args.items()}
+
+
+def _bposd(circuit, model, args=None):
     ldpc = _need("bposd")
     H, L, p = dem_matrices(circuit)
-    dec = ldpc.BpOsdDecoder(
-        H, error_channel=p.tolist(), max_iter=30, bp_method="minimum_sum",
-        ms_scaling_factor=0.8, schedule="parallel", osd_method="osd_cs", osd_order=4,
-    )
+    dec = ldpc.BpOsdDecoder(H, error_channel=p.tolist(), **_settings("bposd", args))
     return _rows(lambda v: dec.decode(v), L, 1 << np.arange(L.shape[0]))
 
 
-def _relay(circuit, model):
+def _relay(circuit, model, args=None):
     relay_bp = _need("relay-bp")
     H, L, p = dem_matrices(circuit)
-    dec = relay_bp.RelayDecoderF32(
-        H, p.astype(np.float64), gamma0=0.2, pre_iter=500, num_sets=50, set_max_iter=50,
-        gamma_dist_interval=(-0.24, 0.66), stop_nconv=10, seed=913046,
-    )
+    dec = relay_bp.RelayDecoderF32(H, p.astype(np.float64), **_settings("relay-bp", args))
     return _rows(lambda v: dec.decode(v.copy()), L, 1 << np.arange(L.shape[0]))
 
 
-def _tesseract(circuit, model):
+def _tesseract(circuit, model, args=None):
     tesseract = _need("tesseract").tesseract
     dec = tesseract.TesseractConfig(
-        dem=circuit.detector_error_model(), det_beam=3, pqlimit=200000, seed=17
+        dem=circuit.detector_error_model(), **_settings("tesseract", args)
     ).compile_decoder()
     strides = 1 << np.arange(circuit.num_observables)
 
@@ -284,20 +322,27 @@ _BUILD = {"cm": _cm, "bposd": _bposd, "relay-bp": _relay, "tesseract": _tesserac
           "gfr": _gfr}
 
 
-def build(name, circuit, model=None):
-    """A batched predictor for a built-in name: detector rows (n, detectors) -> frames (n,)."""
+def build(name, circuit, model=None, args=None):
+    """A batched predictor for a built-in name: detector rows (n, detectors) -> frames (n,).
+
+    ``args`` are keyword arguments for the package's constructor (see ``TUNABLE``).
+    """
     if name not in _BUILD:
         raise ValueError(f"Unknown decoder {name!r}. Expected one of {', '.join(EXTRA)}.")
+    args = check_args(name, args)
     if name == "gfr" and (model is None or not hasattr(model, "gf")):
         from ._model import Model, circuit_text
 
         model = Model(circuit_text(circuit))
+    if name in TUNABLE:
+        return _BUILD[name](circuit, model, args)
     return _BUILD[name](circuit, model)
 
 
-def decoder(name, circuit):
+def decoder(name, circuit, **args):
     """A callable predictor for ``name`` on ``circuit`` (a stim.Circuit or path).
 
+    Keyword arguments go to the package's constructor for bposd, relay-bp and tesseract.
     Use it with your own sampling or with ``qedo.audit(..., failures=...)``.
     The built-in names can also be passed directly to ``qedo.audit`` and ``Auditor.evaluate``.
     """
@@ -306,7 +351,7 @@ def decoder(name, circuit):
     from ._model import circuit_text
 
     c = stim.Circuit(circuit_text(circuit))
-    fn = build(name, c)
+    fn = build(name, c, args=args or None)
 
     def predict(s):
         return fn(np.ascontiguousarray(s, np.uint8))

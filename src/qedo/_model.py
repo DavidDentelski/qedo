@@ -132,9 +132,13 @@ class Model:
             client.close()
         self.clients.clear()
 
-    def predict(self, decoder, s, expected=None):
+    def predict(self, decoder, s, expected=None, args=None):
         self.last_ok = None
         self.last_cpu = None
+        if args is not None and (callable(decoder) or decoder in ("gf", "gf256", "pymatching")):
+            from .decoders import check_args
+
+            check_args(decoder if isinstance(decoder, str) else "a custom function", args)
         if callable(decoder):
             # The supplied array owns its memory and exposes no evaluator columns.
             return labels(decoder(s.copy()), len(s), self.bits)
@@ -157,10 +161,13 @@ class Model:
         from . import decoders
 
         if decoder in decoders.EXTRA:
+            import json
+
             built = self.__dict__.setdefault("_extra", {})
-            if decoder not in built:
-                built[decoder] = decoders.build(decoder, self.c, self)
-            return labels(built[decoder](s.copy()), len(s), self.bits)
+            key = (decoder, None if args is None else json.dumps(args, sort_keys=True))
+            if key not in built:
+                built[key] = decoders.build(decoder, self.c, self, args)
+            return labels(built[key](s.copy()), len(s), self.bits)
         raise ValueError(
             "Expected gf, gf256, pymatching, " + ", ".join(decoders.EXTRA)
             + " or a batched prediction function."

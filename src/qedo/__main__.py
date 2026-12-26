@@ -13,6 +13,35 @@ from ._storage import write
 DECODERS = ["gf", "gf256", "pymatching", "cm", "bposd", "relay-bp", "tesseract", "gfr"]
 
 
+def _arg(text):
+    # KEY=VALUE. The value is read as JSON (10, 0.5, true, null, [1, 2]), else as text.
+    key, sep, value = text.partition("=")
+    if not sep or not key.strip():
+        raise argparse.ArgumentTypeError(f"expected KEY=VALUE, got {text!r}")
+    try:
+        value = json.loads(value)
+    except ValueError:
+        pass
+    return key.strip(), value
+
+
+def _decoder_arg(q):
+    q.add_argument(
+        "--decoder-arg",
+        dest="decoder_args",
+        type=_arg,
+        action="append",
+        metavar="KEY=VALUE",
+        help="Keyword argument for the bposd, relay-bp or tesseract constructor; repeatable. "
+        "Without any, the paper's settings are used.",
+    )
+
+
+def _collect(args):
+    pairs = args.pop("decoder_args", None)
+    return None if pairs is None else dict(pairs)
+
+
 def parser():
     p = argparse.ArgumentParser(
         prog="qedo",
@@ -51,6 +80,7 @@ def parser():
             help="Private frozen .npz draws in the documented schema instead of sampling",
         )
         q.add_argument("--decoder", choices=DECODERS, default="gf")
+        _decoder_arg(q)
         q.add_argument(
             "--audit-width",
             type=int,
@@ -86,6 +116,7 @@ def parser():
     q = sub.add_parser("predict", help="Generate predictions using public inputs alone")
     q.add_argument("public", type=Path)
     q.add_argument("--decoder", choices=DECODERS, default="gf")
+    _decoder_arg(q)
     q.add_argument("--out", type=Path, required=True, help="New .npy file")
     q.add_argument(
         "--convergence", type=Path, help="Optional .npy boolean flags for gf or gf256"
@@ -97,6 +128,7 @@ def parser():
         "--predictions", type=Path, help="Integer frames or binary rows in .npy format"
     )
     group.add_argument("--decoder", choices=DECODERS)
+    _decoder_arg(q)
     q.add_argument(
         "--complete",
         action="store_true",
@@ -131,6 +163,7 @@ def main():
             print(self_test())
             return
         if cmd in ("run", "build"):
+            args["decoder_args"] = _collect(args)
             model = Auditor(
                 args.pop("circuit"),
                 audit_width=args.pop("audit_width"),
@@ -141,7 +174,9 @@ def main():
                 model.evaluate(**args) if cmd == "run" else model.build(args.pop("out"), **args)
             )
         elif cmd == "predict":
-            pred, ok, _ = predict(args["public"], args["decoder"], details=True)
+            pred, ok, _ = predict(
+                args["public"], args["decoder"], details=True, decoder_args=_collect(args)
+            )
             if args["convergence"] is not None:
                 if ok is None or args["convergence"] == args["out"]:
                     raise ValueError("Choose a separate convergence file for public GF.")
@@ -155,8 +190,13 @@ def main():
             started = time.perf_counter()
             name = args.pop("decoder")
             file = args.pop("predictions")
+            options = _collect(args)
+            if options is not None and not name:
+                raise ValueError("--decoder-arg needs --decoder.")
             if name:
-                pred, ok, decoded = predict(args["directory"] / "public", name, details=True)
+                pred, ok, decoded = predict(
+                    args["directory"] / "public", name, details=True, decoder_args=options
+                )
             else:
                 pred, ok, decoded = np.load(file, allow_pickle=False), None, 0.0
             result = evaluate(**args, predictions=pred, decoder=name or "external")

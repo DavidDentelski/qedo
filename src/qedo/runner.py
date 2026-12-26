@@ -191,7 +191,9 @@ def _stats(config, e, s, y, u, g, ok, marks, decoded, audited):
 def _batch(model, config, decoder, records, index):
     e, s, y, u = _draws(model, config, records, index)
     start = time.process_time()
-    g = model.predict(decoder, s, (config["runtime"] or {}).get("public_gf"))
+    g = model.predict(
+        decoder, s, (config["runtime"] or {}).get("public_gf"), config.get("decoder_args")
+    )
     decoded = time.process_time() - start if model.last_cpu is None else model.last_cpu
     ok = model.last_ok
     start = time.process_time()
@@ -366,11 +368,14 @@ class Auditor:
         decoder_id=None,
         records=None,
         share_decoder=True,
+        decoder_args=None,
     ):
         """Audit a predetermined number of independent draws. Custom callbacks receive only syndromes.
 
         With public GF and several workers, one decoder is built and shared by all workers
         (share_decoder=False gives each worker its own copy). Results are the same either way.
+        decoder_args: keyword arguments for the constructor of bposd, relay-bp or tesseract,
+        used instead of the paper's settings (the package's own defaults fill the rest).
         """
         return self._run(
             decoder,
@@ -385,6 +390,7 @@ class Auditor:
             False,
             records,
             share_decoder,
+            decoder_args,
         )
 
     def build(
@@ -401,6 +407,7 @@ class Auditor:
         decoder_id=None,
         records=None,
         share_decoder=True,
+        decoder_args=None,
     ):
         """Build a private reusable panel and a separable public input directory."""
         return self._run(
@@ -416,6 +423,7 @@ class Auditor:
             True,
             records,
             share_decoder,
+            decoder_args,
         )
 
     def _run(
@@ -432,6 +440,7 @@ class Auditor:
         panel,
         records,
         share_decoder=True,
+        decoder_args=None,
     ):
         start = time.perf_counter()
         workers = integer(workers, "workers", 1, os.cpu_count() or 1)
@@ -440,6 +449,11 @@ class Auditor:
         confidence = probability(confidence, "confidence")
         threshold = probability(threshold, "threshold")
         name = _name(decoder)
+        if decoder_args is not None:
+            from .decoders import check_args
+
+            decoder_args = check_args(name if not callable(decoder) else "a custom function",
+                                      decoder_args)
         if (
             callable(decoder)
             and checkpoint is not None
@@ -479,6 +493,9 @@ class Auditor:
                 batch_size=batch_size,
                 runtime=_fingerprint(name) if root is not None else None,
             )
+            if decoder_args is not None:
+                # Added only when given, so existing checkpoints keep their plan.
+                config["decoder_args"] = decoder_args
             if records is not None:
                 _read_frozen(self.model, records, config)
             if root is not None:
@@ -533,6 +550,7 @@ class Auditor:
             wall_s=time.perf_counter() - start,
             method="replay" if records is not None else "direct",
             exclusive=self.exclusive,
+            decoder_args=decoder_args,
         )
 
     def replay(
