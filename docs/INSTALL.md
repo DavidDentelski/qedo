@@ -39,7 +39,7 @@ Extract the entire kit and run `bash install.sh` in its top-level directory. Thi
 ## Run and verify
 
 ```bash
-source "$HOME/.local/share/qedo/0.6.1/bin/activate"
+source "$HOME/.local/share/qedo/0.7.0/bin/activate"
 qedo --version
 qedo self-test
 qedo demo

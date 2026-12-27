@@ -9,11 +9,12 @@ Data, circuits and scripts behind every figure and table of the paper "QEDO: sof
 | `circuits/*.stim` | The ten distance-ladder circuits: rotated surface and color codes at distances 3 to 9 and BB72 at uniform p = 0.3%, HGP65 at p = 0.1% | Fig. 1, Tables I and III |
 | `data/ladder.csv` | Per setting and decoder: shots, failures, paired counts against GF256, floors with their one-sided 95% limits, marks and 95% ceilings at search widths 8,192 and 131,072 | Fig. 1 |
 | `data/rstar.csv` | 95% intervals on the optimal logical error rate | Table I |
-| `data/campaign.csv` | The 172 rows of the 60-setting campaign, with code sizes | Fig. 2, Table II |
-| `data/timing.csv` | Audit time and memory at width 131,072, GF256 and long-beam Tesseract decoding time | Fig. 3 |
+| `data/campaign.csv` | The 172 rows of the extended benchmark (the 60-setting campaign), with code sizes | Table II |
+| `data/timing.csv` | Audit time and memory at width 131,072, GF256 and long-beam Tesseract decoding time | Fig. 2 |
 | `data/width.csv` | GF256 failures, marks and ceilings at widths 8,192 and 131,072 on nine archived settings | Table III |
 | `data/toric.csv` | The blind toric-code check against the exact optimum | Validation |
-| `figures/fig_*.pdf` | The three figures | Figs. 1 to 3 |
+| `figures/fig_ladder.pdf`, `figures/fig_cost.pdf` | The paper's two figures | Figs. 1 and 2 |
+| `figures/fig_campaign.pdf` | GF256's ceiling in every setting of the extended benchmark | Not in the paper |
 
 The campaign's plan, circuits and full outputs are in [`study/`](../study) and [`results/`](../results), and the toric check in [`toric/`](../toric).
 
@@ -31,6 +32,8 @@ python paper/figures/make_figures.py
 `data/collect.py` documents how the CSV files were derived from the raw run outputs (decoder predictions, true sectors and audit marks). Those outputs are large and are not included. It reads no seed or private fault file.
 
 ## Statistics
+
+On the ladder only GF256's failures are audited. For every other decoder, a failure counts as marked only if GF256 made the same wrong choice on that shot and its failure was marked; all others count as unmarked. The ceilings of the other decoders are therefore valid but looser than an audit of their own failures would give.
 
 Ceilings and floors in `ladder.csv` are one-sided 95% limits for each setting and decoder. Table III uses confidence 1 − 0.05/160, the level of the archived study's 160 simultaneous comparisons.
 

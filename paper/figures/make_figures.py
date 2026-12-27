@@ -2,8 +2,8 @@
 
     python make_figures.py
 Fig. 1 (fig_ladder.pdf): headroom brackets on the distance ladder (p = 0.3%) and HGP65 (p = 0.1%).
-Fig. 2 (fig_campaign.pdf): GF256's ceiling in every campaign setting, i.e. where the audit works.
-Fig. 3 (fig_cost.pdf): audit time per failure, and total audit time relative to decoding.
+Fig. 2 (fig_cost.pdf): audit time per failure, and total audit time relative to decoding.
+Not in the paper (fig_campaign.pdf): GF256's ceiling in every campaign setting, i.e. where the audit works.
 Colors encode decoder families: GF blue, matching orange, BP-based aqua (validated all-pairs for
 color-blind readers), Tesseract yellow (validated against blue, the only color it shares a panel
 with). Decoders in the same family differ by fill.
@@ -147,7 +147,7 @@ fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.985), nco
            frameon=False, handlelength=1.4, columnspacing=1.6)
 save(fig, "fig_ladder")
 
-# ------------------------------------------------------------------ Figure 2
+# ------------------------------------------------------------------ Campaign overview (not in the paper)
 # Where the audit works: GF256's simultaneous 95% ceiling in every campaign setting.
 FEW = 30  # below this many failures the ceiling is limited by sampling, not by the audit
 gf = [r for r in rows("campaign.csv") if r["decoder"] == "GF256"]
@@ -208,7 +208,7 @@ ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, -0.62), ncol=2
           handletextpad=0.2, borderaxespad=0.1, columnspacing=1.2)
 save(fig, "fig_campaign")
 
-# ------------------------------------------------------------------ Figure 3
+# ------------------------------------------------------------------ Figure 2
 # Cost: (a) median audit time per failure versus model size; (b) total audit time over total
 # GF256 decoding time on the same shots.
 tim = rows("timing.csv")
