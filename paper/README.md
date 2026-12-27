@@ -8,7 +8,7 @@ Data, circuits and scripts behind every figure and table of the paper "QEDO: sof
 |---|---|---|
 | `circuits/*.stim` | The ten distance-ladder circuits: rotated surface and color codes at distances 3 to 9 and BB72 at uniform p = 0.3%, HGP65 at p = 0.1% | Fig. 1, Tables I and III |
 | `data/ladder.csv` | Per setting and decoder: shots, failures, paired counts against GF256, floors with their one-sided 95% limits, marks and 95% ceilings at search widths 8,192 and 131,072 | Fig. 1 |
-| `data/rstar.csv` | Certified 95% intervals on the optimal logical error rate | Table I |
+| `data/rstar.csv` | 95% intervals on the optimal logical error rate | Table I |
 | `data/campaign.csv` | The 172 rows of the 60-setting campaign, with code sizes | Fig. 2, Table II |
 | `data/timing.csv` | Audit time and memory at width 131,072, GF256 and long-beam Tesseract decoding time | Fig. 3 |
 | `data/width.csv` | GF256 failures, marks and ceilings at widths 8,192 and 131,072 on nine archived settings | Table III |
@@ -26,13 +26,17 @@ python paper/data/rstar.py
 python paper/figures/make_figures.py
 ```
 
-`rstar.py` rewrites `data/rstar.csv`. `make_figures.py` writes the PDF figures and PNG previews next to itself.
+`rstar.py` rewrites `data/rstar.csv` and prints the joint interval for correlated matching at d = 7. `make_figures.py` writes the PDF figures and PNG previews next to itself.
 
 `data/collect.py` documents how the CSV files were derived from the raw run outputs (decoder predictions, true sectors and audit marks). Those outputs are large and are not included. It reads no seed or private fault file.
 
 ## Statistics
 
-Ceilings and floors in `ladder.csv` are one-sided 95% limits for each setting and decoder. The floor is a lower limit on 1 − R_GF256/R, conditional on the shots where only one of the two decoders fails. Table III uses confidence 1 − 0.05/160, the level of the archived study's 160 simultaneous comparisons. On the ladder, shots were drawn in batches until GF256 had at least 300 failures; this does not affect the GF256 ceilings, while the error-rate intervals and the other decoders' bounds treat the number of shots as fixed.
+Ceilings and floors in `ladder.csv` are one-sided 95% limits for each setting and decoder. Table III uses confidence 1 − 0.05/160, the level of the archived study's 160 simultaneous comparisons.
+
+On the ladder, shots were drawn in batches until GF256 had at least 300 failures. Each shot set is cut at its 300th GF256 failure (`shots`; `shots_drawn` is the number drawn). Clopper-Pearson limits then stay valid for any fraction that counts GF256 failures of a given kind among a given set of shots, because more such failures can only end the run earlier. All limits here have this form: marked shots, shots where both decoders fail, and shots where only GF256 fails are all GF256 failures.
+
+The floor is a lower limit on 1 − R_GF256/R, where R_GF256/R = P(GF256 fails | R fails) + P(only GF256 fails)/P(R fails). Each term gets an upper limit at 97.5%, as in `toric/public_audit.py`. An earlier version of `ladder.csv` treated the number of shared failures as fixed, which made its floors too high.
 
 ## Circuits
 

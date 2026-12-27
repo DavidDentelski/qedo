@@ -58,14 +58,14 @@ lad = rows("ladder.csv")
 
 
 def ceiling(r):
-    return float(r["ceiling_131072"] or r["ceiling_8192"])
+    return float(r["ceiling_131072"])
 
 
-def pick(setting, decoder, shot_set="ladder"):
+def pick(setting, decoder):
     for r in lad:
-        if r["setting"] == setting and r["decoder"] == decoder and r["shot_set"] == shot_set:
+        if r["setting"] == setting and r["decoder"] == decoder:
             return r
-    raise KeyError((setting, decoder, shot_set))
+    raise KeyError((setting, decoder))
 
 
 STYLE = {  # decoder: (face, edge, hatch, label)
@@ -86,9 +86,9 @@ def bracket(ax, x, lo, hi, dec, w=W):
            hatch=hatch, zorder=3)
 
 
-def present(setting, dec, shot_set="ladder"):
+def present(setting, dec):
     try:
-        pick(setting, dec, shot_set)
+        pick(setting, dec)
         return True
     except KeyError:
         return False
@@ -109,10 +109,7 @@ for ax, (title, code, decs) in zip(axes, panels):
         k = len(here)
         for j, dec in enumerate(here):
             x = d + (j - (k - 1) / 2) * (W + 0.06)
-            if dec == "GF256" and setting == "surface_d9":
-                r = pick(setting, dec, "ladder_d9_large")
-            else:
-                r = pick(setting, dec)
+            r = pick(setting, dec)
             bracket(ax, x, float(r["floor_lo95"]), ceiling(r), dec)
             shown.add(dec)
     ax.set_xticks([3, 5, 7, 9])

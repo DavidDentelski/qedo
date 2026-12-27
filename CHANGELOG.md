@@ -4,6 +4,8 @@
 
 - Built-in decoders by name: `cm` (correlated matching), `bposd`, `relay-bp` and `tesseract` with the paper's settings, each behind an optional extra (`qedo[bposd]`, `qedo[relay]`, `qedo[tesseract]`, or `qedo[decoders]` for all), and `gfr`, a Guided Frontier variant included with QEDO that rechecks uncertain shots on the joint model. `qa.decoder(name, circuit)` returns any of them as a function. Each loads only when named. For `bposd`, `relay-bp` and `tesseract`, `decoder_args` (command line: `--decoder-arg KEY=VALUE`) passes your own constructor arguments in place of the paper's settings; results and checkpoints record them. The `gf`, `gf256` and `pymatching` paths, their results and existing checkpoints are unchanged. See [API](docs/API.md#built-in-decoders).
 
+- Corrected the headroom floors in `paper/data/ladder.csv`. They treated the number of failures shared with GF256 as fixed and were too high; they now use the same limits as the toric test. Shot sets are cut at the 300th GF256 failure, so all ladder bounds and the intervals on R* are valid under the stopping rule, and rotated surface d = 9 uses one shot set for all decoders. Only `paper/` changed; the QEDO package was not affected. See [paper/README.md](paper/README.md#statistics).
+
 ## 0.6.1
 
 - Added `paper/` with the circuits, data and scripts behind every figure and table of the paper. See [paper/README.md](paper/README.md).
