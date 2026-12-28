@@ -128,12 +128,19 @@ def ladder():
     return rows
 
 
+# Qubits the operation circuits act on. The plan holds Stim's num_qubits, the highest index plus one,
+# which is larger here because these circuits number their qubits on a sparse grid.
+USED = {"transversal_CNOT_d3": 34, "transversal_CNOT_d5": 98, "transversal_CNOT_d7": 194,
+        "merge_split_d3": 41, "merge_split_d5": 109, "merge_split_d7": 209,
+        "surgery_CNOT_d3": 65, "surgery_CNOT_d5": 169}
+
+
 def campaign():
     plan = json.loads((CAMP / "public-plan.json").read_text())["grid"]
     out = []
     for r in csv.DictReader(open(CAMP / "intervals.csv")):
         g = plan[r["id"]]
-        r.update(family=g["family"], qubits=g["qubits"], detectors=g["detectors"],
+        r.update(family=g["family"], qubits=USED.get(g["test"], g["qubits"]), detectors=g["detectors"],
                  observables=g["observables"], dem_terms=g["dem_terms"])
         out.append(r)
     return out
