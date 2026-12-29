@@ -10,11 +10,22 @@ QEDO puts an upper confidence bound on how much a better decoder could reduce yo
 
 A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative reduction would bring that rate to 0.95%. A wide bound leaves the question open.
 
-**Research beta 0.7.0** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
+**Research beta 0.7.1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
 
 [Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Paper data](paper/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
 
 ## Getting started
+
+On Linux x86-64 or WSL2, in a Python 3.12 virtual environment:
+
+```bash
+pip install qedo
+qedo run memory.stim --decoder gfr --shots 10000 --seed 17
+```
+
+Here `memory.stim` is your own noisy Stim circuit. This is enough to audit your own decoder or `gfr`. The [other built-in decoders](docs/API.md#built-in-decoders) are extras, for example `pip install "qedo[bposd]"`. Guided Frontier is not on PyPI, so `gf`, `gf256`, `qedo demo` and `qedo self-test` need the installer below or one [extra command](docs/INSTALL.md#from-pypi).
+
+### Install from source
 
 Use Linux x86-64 or Ubuntu on WSL2 with Python 3.12, venv, Python development headers, Git and a C++17 compiler. The CPU needs SSE4.2 and POPCNT. See the [Ubuntu setup instructions](docs/INSTALL.md) for prerequisites.
 
@@ -22,7 +33,7 @@ Use Linux x86-64 or Ubuntu on WSL2 with Python 3.12, venv, Python development he
 git clone https://github.com/DavidDentelski/qedo.git
 cd qedo
 bash install.sh
-source "$HOME/.local/share/qedo/0.7.0/bin/activate"
+source "$HOME/.local/share/qedo/0.7.1/bin/activate"
 qedo demo
 ```
 

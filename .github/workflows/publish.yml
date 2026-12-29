@@ -1,0 +1,61 @@
+name: Publish to PyPI
+# A version tag builds, tests and publishes. A manual run stops before publishing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Match the tag to the version
+        if: github.ref_type == 'tag'
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" pyproject.toml
+      - name: Build the manylinux wheel and test it without Guided Frontier
+        uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+        with:
+          output-dir: dist
+      - name: Build the source archive and check both files
+        run: |
+          python -m pip install build twine
+          python -m build --sdist
+          python tools/check_dist.py dist
+          python -m twine check --strict dist/*
+      - name: Run all tests on the wheel with the pinned decoder
+        run: |
+          wheel=$(ls "$PWD"/dist/qedo-*.whl)
+          PYTHON=python QEDO_ENV="$RUNNER_TEMP/audit" QEDO_SOURCE="$wheel" bash install.sh
+          source "$RUNNER_TEMP/audit/bin/activate"
+          python -m pip install pytest
+          python -m pytest -q
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write # PyPI trusted publishing, no stored token
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

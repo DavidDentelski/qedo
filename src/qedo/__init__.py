@@ -5,7 +5,7 @@ if not __debug__:
 from .api import Scorer, cases, inputs, circuit, from_counts
 from .public import PublicGF
 
-__version__ = "0.7.0"
+__version__ = "0.7.1"
 __all__ = ["PublicGF", "Scorer", "cases", "inputs", "circuit", "from_counts"]
 from .runner import Auditor, audit
 from .panel import build, evaluate, predict

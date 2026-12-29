@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import weakref
+from importlib import metadata
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,12 @@ import stim
 
 PIN = json.loads(Path(__file__).with_name("gf-v1.json").read_bytes())
 WORKER = Path(__file__).with_name("_public_worker.py").resolve()
+MISSING = (
+    "The gf and gf256 decoders need Guided Frontier 1.0.0, which is not on PyPI. Install it with\n"
+    '  pip install "guided-frontier @ git+https://gitlab.inria.fr/leverrie/guided-frontier.git@'
+    + PIN["commit"]
+    + '"\nor choose another decoder, for example decoder="gfr" (--decoder gfr).'
+)
 
 
 def exact_text(circuit):
@@ -63,7 +70,13 @@ def command(python=None):
         )
     }
     env["PATH"] = os.defpath
-    exe = python or os.getenv("QEDO_GF_PYTHON") or os.getenv("QEC_GF_PYTHON") or sys.executable
+    exe = python or os.getenv("QEDO_GF_PYTHON") or os.getenv("QEC_GF_PYTHON")
+    if not exe:
+        exe = sys.executable
+        try:
+            metadata.version("guided-frontier")
+        except metadata.PackageNotFoundError:
+            raise RuntimeError(MISSING) from None
     return [exe, "-I", "-B", str(WORKER)], dict(cwd=tempfile.gettempdir(), env=env, text=True)
 
 

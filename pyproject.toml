@@ -4,18 +4,35 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qedo"
-version = "0.7.0"
+version = "0.7.1"
 authors = [{name = "David Dentelski", email = "Daviddentelski@gmail.com"}]
 description = "QEDO: Quantum Error-correction Decoder Optimality. Bound how much a better decoder could still reduce logical error"
 requires-python = ">=3.12,<3.13"
-dependencies = ["numpy>=2.0,<3", "scipy>=1.13,<2", "stim>=1.15,<2", "guided-frontier==1.0.0"]
+# Guided Frontier is not on PyPI, so it cannot be listed here. install.sh adds the pinned
+# release; other installations need it only for the gf and gf256 decoders.
+dependencies = ["numpy>=2.0,<3", "scipy>=1.13,<2", "stim>=1.15,<2"]
 license = "AGPL-3.0-only"
 license-files = [
     "LICENSE", "NOTICE", "third_party/LICENSE", "third_party/NOTICE",
     "third_party/CITATION.cff", "third_party/qarena/LICENSE",
     "third_party/qarena/NOTICE", "third_party/qarena/README.md",
 ]
-readme = "README.md"
+dynamic = ["readme"]  # README.md with absolute links, see setup.py
+keywords = ["quantum error correction", "decoder", "logical error rate", "stim", "qLDPC", "surface code"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.urls]
+Repository = "https://github.com/DavidDentelski/qedo"
+Documentation = "https://github.com/DavidDentelski/qedo/blob/main/docs/QUICKSTART.md"
+Changelog = "https://github.com/DavidDentelski/qedo/blob/main/CHANGELOG.md"
+Issues = "https://github.com/DavidDentelski/qedo/issues"
 
 [project.optional-dependencies]
 matching = ["pymatching>=2.3,<3"]
@@ -43,3 +60,10 @@ testpaths = ["tests"]
 
 [tool.setuptools.package-data]
 qedo = ["gf-v1.json"]
+
+[tool.cibuildwheel]
+build = "cp312-manylinux_x86_64"
+test-command = [
+    "qedo run {project}/examples/repetition.stim --decoder gfr --shots 2000 --seed 17",
+    "python {project}/examples/custom_decoder.py",
+]
