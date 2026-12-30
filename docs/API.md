@@ -89,6 +89,19 @@ Error columns follow the exclusive model: Stim's strict faults in their order, t
 
 The JSON includes `unmarked_share` and `sampling_margin`. The latter is the upper limit minus the observed unmarked fraction. The observed share includes true headroom, possible audit slack and sampling fluctuation. It cannot identify intrinsic slack by itself. No-failure runs report null in both fields. A fixed confidence applies to a single planned result. Allocate error probability before making multiple simultaneous claims.
 
+## Lower bounds
+
+| Value | Meaning |
+|---|---|
+| `result.optimal_lower`, `qa.lower_bound(shots, marked, confidence=0.95)` | Lower limit on R*, the best possible logical error rate. P(marked) ≤ R* whichever decoder is audited, so the limit holds for every decoder with the same circuit, noise and information |
+| `result.reference_floor`, `qa.improvement_floor(failures, corrected, new, confidence=0.95)` | Lower limit on how much the panel's first decoder can improve, because a second decoder fails less often on the same shots |
+
+- `optimal_lower` is a one-sided Clopper-Pearson limit on the mark rate. It needs a shot count fixed in advance. If you sampled until a number of failures was reached, as `failures=` allows, it is only approximate. Without marks it is 0. Without a decoder, `qa.audit(circuit, shots=...)` uses `gf`.
+- `reference_floor` is set by `qa.evaluate` on a [panel](PANELS.md) and is `None` for other results. The first decoder is the one given to `qa.build`. With `corrected` the first decoder's failures that the second one gets right and `new` the shots where only the second one fails, the error ratio is P(second fails | first fails) + P(only second fails) / P(first fails). Each term gets an exact limit at half the error probability. This is the method behind the floors in the paper. The value is 0 when the comparison does not show an improvement, and `None` when the first decoder never failed. It does not depend on the marks or on `complete`.
+- The first decoder's `upper` and this floor are two separate one-sided limits. For a joint statement at 95%, compute each at 97.5%. Choose the second decoder before looking at the shots.
+
+The JSON output has `optimal_lower` for every result. For a panel evaluation it also has `reference`, `reference_failures`, `corrected`, `new_failures` and `reference_floor`.
+
 ## Failures from your own decoding
 
 Sample and decode outside QEDO, then give it only the failed shots. Sample with Stim and keep the fired faults:

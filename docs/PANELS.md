@@ -38,6 +38,8 @@ The default intersection score counts reference marks only on shots where both d
 
 For public GF, add `--convergence flags.npy` to `predict` to save one boolean per shot. In Python, `qa.predict("public", "gf", details=True)` returns frames, convergence flags and decoder CPU seconds. Version 2 panels store the donor flags privately.
 
+Both scores also compare the two decoders on the same shots. The output gives a lower bound on how much the first decoder, the one given to `build`, can improve (`reference_floor` in Python and JSON). Together with the first decoder's own upper bound this brackets its possible improvement. See [the API](API.md#lower-bounds).
+
 The complete score uses the original random number, samples and audit rule. It reuses stored decisions when the predicted frame agrees and directly recomputes every candidate failure with a different prediction. In a multi-bit model a change in the wrong frame can change the accounting. Neither method chooses the better mark per shot. The two scores have separate nominal coverage. Preselect a method or account for multiple comparisons before making a joint claim.
 
 `qa.evaluate("panel", frames, complete=True)` is the equivalent Python call. A direct callback in the evaluator's process is for trusted code only. Use the separate public workflow for untrusted decoders. Supplying the row order is part of the contract. A raw prediction vector cannot establish correct ordering by itself.

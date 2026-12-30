@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- Every audit now reports a lower confidence bound on the best possible logical error rate, valid for any decoder (`Result.optimal_lower`, `qa.lower_bound`). Leave the decoder out to get it for a circuit alone.
+
+- Scoring a second decoder on a panel now also reports how much the first decoder can improve at least (`Result.reference_floor`, `qa.improvement_floor`), with the paired limits used in the paper. Marks and upper bounds are unchanged. See [API](docs/API.md#lower-bounds).
+
 ## 0.7.1
 
 - Added the paper, [arXiv:2612.45429](https://arxiv.org/abs/2612.45429), to the README and the citation file.

@@ -63,6 +63,27 @@ Your function receives a binary matrix with one detector row per shot. Return an
 | Give an external decoder only public inputs | [Separate prediction and scoring](docs/PANELS.md) |
 | Check the reported bounds from counts | [Reproduce the tables and figures](results/README.md) |
 
+### A floor for every decoder, and a second decoder
+
+Leave the decoder out to get a lower bound on the best logical error rate **any** decoder can reach on your circuit. QEDO then runs Guided Frontier inside:
+
+```python
+result = qa.audit("memory.stim", shots=100_000, seed=17)
+print(result.optimal_lower)      # one-sided 95% lower bound on the best possible LER
+```
+
+Every audit reports this bound, whichever decoder you give. To see how much your decoder can improve **at least**, compare it with a second decoder on the same shots:
+
+```python
+first = qa.build("memory.stim", "panel", decoder=my_decoder, decoder_id="mine-v1",
+                 shots=100_000, seed=17)
+frames = qa.predict("panel/public", "gfr")
+second = qa.evaluate("panel", frames, complete=True)
+print(second.reference_floor, first.upper)   # your decoder can improve by at least, at most
+```
+
+Each number is its own one-sided 95% bound. See [the API](docs/API.md#lower-bounds).
+
 ### Built-in decoders
 
 To audit a standard decoder you do not need to write one. Pass its name:

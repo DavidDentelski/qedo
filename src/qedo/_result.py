@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 import math
 from numbers import Real
 import numpy as np
-from scipy.special import betainccinv
+from scipy.special import betaincinv, betainccinv
 from ._model import integer
 
 
@@ -25,6 +25,37 @@ def upper_bound(failures, marked, confidence=0.95):
     if not 0 <= answer <= 1:
         raise ArithmeticError("Unable to evaluate binomial quantile.")
     return answer
+
+
+def lower_bound(shots, marked, confidence=0.95):
+    """One-sided Clopper-Pearson lower limit on R*, the best possible logical error rate.
+
+    P(marked) is at most R* for any audited decoder, so the limit applies to every decoder
+    with the same circuit, noise and information. The shot count must be fixed in advance.
+    """
+    n = integer(shots, "shots")
+    m = integer(marked, "marked", 0, n)
+    a = 1.0 - probability(confidence, "confidence")
+    return float(betaincinv(m, n - m + 1, a)) if m else 0.0
+
+
+def improvement_floor(failures, corrected, new, confidence=0.95):
+    """One-sided lower limit on how much a decoder can improve, from a second decoder.
+
+    On the same shots, failures counts the first decoder's failures, corrected those the
+    second decoder gets right, and new the shots where only the second one fails. The error
+    ratio is P(second fails | first fails) + P(only second fails) / P(first fails). Each term
+    gets an exact limit at half the error probability. None without failures of the first.
+    """
+    f = integer(failures, "failures", 0)
+    x = integer(corrected, "corrected", 0, f)
+    y = integer(new, "new", 0)
+    a = (1.0 - probability(confidence, "confidence")) / 2
+    if f == 0:
+        return None
+    gain = float(betaincinv(x, f - x + 1, a)) if x else 0.0
+    loss = float(betainccinv(y + 1, f, a))
+    return max(0.0, gain - loss / (1.0 - loss)) if loss < 1 else 0.0
 
 
 @dataclass(frozen=True)
@@ -48,6 +79,11 @@ class Result:
     nonconverged: int = 0
     exclusive: bool = False
     decoder_args: dict | None = None
+    # Set when a second decoder is scored on a panel built with a reference decoder.
+    reference: str | None = None
+    reference_failures: int | None = None
+    corrected: int | None = None
+    new_failures: int | None = None
 
     @property
     def unmarked(self):
@@ -66,6 +102,20 @@ class Result:
         return upper_bound(self.failures, self.marked, self.confidence)
 
     @property
+    def optimal_lower(self):
+        """Lower limit on the best possible logical error rate, for every decoder."""
+        return lower_bound(self.shots, self.marked, self.confidence)
+
+    @property
+    def reference_floor(self):
+        """Lower limit on how much the panel's reference decoder can improve."""
+        if self.reference is None:
+            return None
+        return improvement_floor(
+            self.reference_failures, self.corrected, self.new_failures, self.confidence
+        )
+
+    @property
     def verdict(self):
         if not self.failures:
             return "no_failures"
@@ -75,11 +125,17 @@ class Result:
         d = asdict(self)
         if d["decoder_args"] is None:
             del d["decoder_args"]  # absent for preset and custom decoders, as before
+        if self.reference is None:
+            for key in ("reference", "reference_failures", "corrected", "new_failures"):
+                del d[key]
+        else:
+            d["reference_floor"] = self.reference_floor
         return dict(
             d,
             unmarked=self.unmarked,
             ler=self.ler,
             upper=self.upper,
+            optimal_lower=self.optimal_lower,
             verdict=self.verdict,
             unmarked_share=self.unmarked_share,
             sampling_margin=(self.upper - self.unmarked_share if self.failures else None),
@@ -118,6 +174,19 @@ class Result:
                 )
         else:
             lines.append("No failures observed. Relative improvement is unresolved.")
+        if self.marked:
+            lines.append(
+                f"Lower bound on the best possible LER   {self.optimal_lower:.5%}   (any decoder, {self.confidence:.3%} one-sided confidence)"
+            )
+        if self.reference is not None:
+            lines.append(
+                f"Same shots with {self.reference}   {self.reference_failures:,} failures   {self.corrected:,} corrected   {self.new_failures:,} new"
+            )
+            lines.append(
+                f"Lower bound on possible LER reduction for {self.reference}   {self.reference_floor:.5%}   ({self.confidence:.3%} one-sided confidence)"
+                if self.reference_floor
+                else f"This comparison does not show that {self.reference} can improve."
+            )
         lines.append(
             f"CPU   decoder {self.decoder_cpu_s:.4f} s   audit {self.audit_cpu_s:.4f} s   elapsed {self.wall_s:.4f} s"
         )

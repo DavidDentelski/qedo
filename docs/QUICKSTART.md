@@ -34,6 +34,7 @@ Here are the key lines from our test run.
 10,000 shots   174 block failures   LER 1.74000%
 174 marked   0 unmarked   audit width 8,192
 Upper bound on relative LER reduction   1.70695%   (95.000% one-sided confidence)
+Lower bound on the best possible LER   1.53041%   (any decoder, 95.000% one-sided confidence)
 ```
 
 The sample error rate varies around the exact 1.8176%. The 1.70695% figure bounds the fraction of the decoder's error rate that a better decoder could remove. With a finite sample, even zero unmarked failures leaves statistical uncertainty. Here the upper bound falls below the 5% target.
@@ -44,6 +45,7 @@ The sample error rate varies around the exact 1.8176%. The 1.70695% figure bound
 | Marked | Failures counted by the audit's probability rule |
 | Unmarked | Failures that still contribute to the observed upper estimate |
 | Upper bound | Maximum relative reduction supported by the one-sided confidence procedure |
+| Lower bound on the best possible LER | No decoder can go below this error rate on this circuit, at the stated confidence |
 | Unresolved | Insufficient evidence to put the bound below the target |
 
 A mark is part of an aggregate statistical argument. It cannot identify an individually uncorrectable shot. For a machine-readable result add `--json`.

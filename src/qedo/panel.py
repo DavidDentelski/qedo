@@ -145,6 +145,7 @@ def evaluate(
             raise ValueError("Complete replay requires the original engine and dependencies.")
         model = compile_model(circuit_text(c), config.get("model") == "exclusive")
     total = {}
+    pair = dict(reference_failures=0, corrected=0, new_failures=0)
     spent = 0.0
     reused = 0
     offset = 0
@@ -153,6 +154,10 @@ def evaluate(
         y = a["y"]
         g = pred[offset : offset + len(y)]
         offset += len(y)
+        failed = a["g"] != y
+        pair["reference_failures"] += int(failed.sum())
+        pair["corrected"] += int((failed & (g == y)).sum())
+        pair["new_failures"] += int((~failed & (g != y)).sum())
         if complete:
             e = csr_matrix(
                 (np.ones(len(a["indices"]), np.int32), a["indices"], a["indptr"]),
@@ -192,6 +197,8 @@ def evaluate(
         method="completed" if complete else "intersection",
         reused_marks=reused,
         exclusive=config.get("model") == "exclusive",
+        reference=config["decoder_id"] or config["decoder"],
+        **pair,
     )
 
 
