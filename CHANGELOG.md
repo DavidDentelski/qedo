@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Every audit now reports a lower confidence bound on the best possible logical error rate, valid for any decoder (`Result.optimal_lower`, `qa.lower_bound`). Leave the decoder out to get it for a circuit alone.
+- `qa.audit(circuit, decoder, second="gfr", shots=...)` (command line: `--second`) runs a second decoder on the same shots and reports how much the first one can improve at least (`Result.lower`), next to the existing upper bound. It uses the paired limits of the paper. `qa.improvement_floor` computes the limit from counts, and scoring predictions on a panel reports it too.
 
-- Scoring a second decoder on a panel now also reports how much the first decoder can improve at least (`Result.reference_floor`, `qa.improvement_floor`), with the paired limits used in the paper. Marks and upper bounds are unchanged. See [API](docs/API.md#lower-bounds).
+- Every audit now reports a lower confidence bound on the best possible logical error rate, valid for any decoder (`Result.optimal_lower`, `qa.lower_bound`). Leave the decoder out to get it for a circuit alone. Marks and upper bounds are unchanged. See [API](docs/API.md#lower-bounds).
 
 ## 0.7.1
 

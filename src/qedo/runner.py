@@ -19,7 +19,7 @@ from ._gf import _native
 from .public import PublicGF, identity
 from . import _storage as store
 from ._model import binary, circuit_text, compile_model, integer, labels, verify
-from ._result import Result, counts, probability
+from ._result import Result, counts, paired, probability
 
 
 def _name(decoder):
@@ -92,9 +92,9 @@ def _exclusive(config):
     return config.get("model") == "exclusive"
 
 
-def _init(text, settings, decoder, records):
+def _init(text, settings, decoder, records, second):
     global _worker
-    _worker = (compile_model(text, _exclusive(settings)), settings, decoder, records)
+    _worker = (compile_model(text, _exclusive(settings)), settings, decoder, records, second)
 
 
 def _work(batch):
@@ -188,7 +188,7 @@ def _stats(config, e, s, y, u, g, ok, marks, decoded, audited):
     return stats, arrays
 
 
-def _batch(model, config, decoder, records, index):
+def _batch(model, config, decoder, records, second, index):
     e, s, y, u = _draws(model, config, records, index)
     start = time.process_time()
     g = model.predict(
@@ -199,7 +199,12 @@ def _batch(model, config, decoder, records, index):
     start = time.process_time()
     marks = model.marks(s, e, y, u, g, config["audit_width"], config["engine"] == "fast")
     audited = time.process_time() - start
-    return _stats(config, e, s, y, u, g, ok, marks, decoded, audited)
+    stats, arrays = _stats(config, e, s, y, u, g, ok, marks, decoded, audited)
+    if second is not None:
+        # The second decoder sees the same detector rows. Only its failures are counted.
+        expected = (config["second"]["runtime"] or {}).get("public_gf")
+        stats.update(paired(y, g, model.predict(second, s, expected)))
+    return stats, arrays
 
 
 def _shared(model, text, config, name, records, todo, workers, keep):
@@ -369,6 +374,7 @@ class Auditor:
         records=None,
         share_decoder=True,
         decoder_args=None,
+        second=None,
     ):
         """Audit a predetermined number of independent draws. Custom callbacks receive only syndromes.
 
@@ -376,6 +382,8 @@ class Auditor:
         (share_decoder=False gives each worker its own copy). Results are the same either way.
         decoder_args: keyword arguments for the constructor of bposd, relay-bp or tesseract,
         used instead of the paper's settings (the package's own defaults fill the rest).
+        second: another decoder, by name or as a function, run on the same shots. If it fails
+        less often, the result also has a lower limit on the possible improvement (lower).
         """
         return self._run(
             decoder,
@@ -391,6 +399,7 @@ class Auditor:
             records,
             share_decoder,
             decoder_args,
+            second,
         )
 
     def build(
@@ -441,6 +450,7 @@ class Auditor:
         records,
         share_decoder=True,
         decoder_args=None,
+        second=None,
     ):
         start = time.perf_counter()
         workers = integer(workers, "workers", 1, os.cpu_count() or 1)
@@ -462,6 +472,9 @@ class Auditor:
             raise ValueError(
                 "Supply an immutable decoder_id for a checkpointed custom decoder."
             )
+        if callable(second) and checkpoint is not None:
+            raise ValueError("With a checkpoint, second must be a built-in decoder name.")
+        second_name = _name(second) if second is not None else None
         if decoder_id is not None and not isinstance(decoder_id, str):
             raise ValueError("decoder_id must be a string.")
         root = Path(checkpoint) if checkpoint is not None else None
@@ -496,6 +509,11 @@ class Auditor:
             if decoder_args is not None:
                 # Added only when given, so existing checkpoints keep their plan.
                 config["decoder_args"] = decoder_args
+            if second is not None:
+                config["second"] = dict(
+                    decoder=second_name,
+                    runtime=_fingerprint(second_name) if root is not None else None,
+                )
             if records is not None:
                 _read_frozen(self.model, records, config)
             if root is not None:
@@ -514,18 +532,23 @@ class Auditor:
 
             if workers == 1 or not todo:
                 for i in todo:
-                    keep(i, _batch(self.model, config, decoder, records, i))
-            elif share_decoder and not callable(decoder) and name in ("gf", "gf256"):
+                    keep(i, _batch(self.model, config, decoder, records, second, i))
+            elif (
+                share_decoder
+                and second is None
+                and not callable(decoder)
+                and name in ("gf", "gf256")
+            ):
                 _shared(self.model, self.text, config, name, records, todo, workers, keep)
             elif len(todo) < 2:
                 for i in todo:
-                    keep(i, _batch(self.model, config, decoder, records, i))
+                    keep(i, _batch(self.model, config, decoder, records, second, i))
             else:
                 with ProcessPoolExecutor(
                     min(workers, len(todo)),
                     mp_context=multiprocessing.get_context("spawn"),
                     initializer=_init,
-                    initargs=(self.text, config, decoder, records),
+                    initargs=(self.text, config, decoder, records, second),
                 ) as pool:
                     # Limit outstanding data and publish batches in their original order.
                     for first in range(0, len(todo), workers * 4):
@@ -551,6 +574,7 @@ class Auditor:
             method="replay" if records is not None else "direct",
             exclusive=self.exclusive,
             decoder_args=decoder_args,
+            second=second_name,
         )
 
     def replay(
@@ -698,12 +722,16 @@ def audit(
 
     Standard: give a decoder and shots; QEDO samples, decodes and audits (Auditor.evaluate).
     Failures: give failures from your own sampling and decoding (Auditor.audit_failures).
+    Without a decoder, Guided Frontier is audited; optimal_lower then still holds for any decoder.
+    second: another decoder for the same shots, which adds a lower limit on the improvement.
     exclusive=True treats each channel's outcomes as mutually exclusive (see Auditor).
     """
     with Auditor(circuit, audit_width=audit_width, engine=engine, exclusive=exclusive) as auditor:
         if failures is not None:
             if decoder is not None:
                 raise ValueError("Give either a decoder or failures, not both.")
+            if kwargs.pop("second", None) is not None:
+                raise ValueError("A second decoder needs all shots, not only the failures.")
             return auditor.audit_failures(failures, shots=shots, **kwargs)
         if shots is None:
             raise ValueError("Give the number of shots to sample.")

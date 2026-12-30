@@ -66,6 +66,8 @@ python examples/custom_decoder.py
 
 Replace `majority` with your decoder. Preserve the row order and return one frame for every shot, including failures to converge. For two observable bits, a returned row `[0, 1]` represents frame 2. The evaluator keeps the actual logical labels private. Use Python callbacks only with trusted code.
 
+To see how much your decoder can improve at least, compare it with a second one on the same shots: `qa.audit(circuit, majority, second="gfr", shots=10_000)`, or `--second gfr` on the command line. Majority decoding is already optimal here, so the lower bound is 0. The [README](../README.md#audit-your-decoder) shows the three questions an audit can answer.
+
 ## 4. Reuse trials
 
 ```bash

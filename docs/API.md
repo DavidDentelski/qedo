@@ -91,16 +91,28 @@ The JSON includes `unmarked_share` and `sampling_margin`. The latter is the uppe
 
 ## Lower bounds
 
+```python
+r = qa.audit("memory.stim", my_decoder, second="gfr", shots=100_000, seed=17)
+print(r.lower, r.upper, r.optimal_lower)
+```
+
 | Value | Meaning |
 |---|---|
-| `result.optimal_lower`, `qa.lower_bound(shots, marked, confidence=0.95)` | Lower limit on R*, the best possible logical error rate. P(marked) ≤ R* whichever decoder is audited, so the limit holds for every decoder with the same circuit, noise and information |
-| `result.reference_floor`, `qa.improvement_floor(failures, corrected, new, confidence=0.95)` | Lower limit on how much the panel's first decoder can improve, because a second decoder fails less often on the same shots |
+| `r.optimal_lower`, `qa.lower_bound(shots, marked, confidence=0.95)` | Lower limit on R*, the best possible logical error rate. P(marked) ≤ R* whichever decoder is audited, so the limit holds for every decoder with the same circuit, noise and information |
+| `r.lower`, `qa.improvement_floor(failures, corrected, new, confidence=0.95)` | Lower limit on the relative LER reduction available to the audited decoder, because the second decoder fails less often on the same shots |
 
-- `optimal_lower` is a one-sided Clopper-Pearson limit on the mark rate. It needs a shot count fixed in advance. If you sampled until a number of failures was reached, as `failures=` allows, it is only approximate. Without marks it is 0. Without a decoder, `qa.audit(circuit, shots=...)` uses `gf`.
-- `reference_floor` is set by `qa.evaluate` on a [panel](PANELS.md) and is `None` for other results. The first decoder is the one given to `qa.build`. With `corrected` the first decoder's failures that the second one gets right and `new` the shots where only the second one fails, the error ratio is P(second fails | first fails) + P(only second fails) / P(first fails). Each term gets an exact limit at half the error probability. This is the method behind the floors in the paper. The value is 0 when the comparison does not show an improvement, and `None` when the first decoder never failed. It does not depend on the marks or on `complete`.
-- The first decoder's `upper` and this floor are two separate one-sided limits. For a joint statement at 95%, compute each at 97.5%. Choose the second decoder before looking at the shots.
+**Best possible LER.** `optimal_lower` is a one-sided Clopper-Pearson limit on the mark rate, and 0 without marks. It needs a shot count fixed in advance. If you sampled until a number of failures was reached, as `failures=` allows, it is only approximate. Without a decoder, `qa.audit(circuit, shots=...)` audits `gf`.
 
-The JSON output has `optimal_lower` for every result. For a panel evaluation it also has `reference`, `reference_failures`, `corrected`, `new_failures` and `reference_floor`.
+**Second decoder.**
+
+- `second` is a built-in name or a function, like `decoder`. It gets the same detector rows, and only its failures are counted. The marks, `upper` and `optimal_lower` do not change. For your own settings of a built-in decoder pass `second=qa.decoder("bposd", circuit, max_iter=100)`.
+- `corrected` counts the audited decoder's failures that the second one gets right, and `new_failures` the shots where only the second one fails. The error ratio is P(second fails | first fails) + P(only second fails) / P(first fails). Each term gets an exact limit at half the error probability. This is the method behind the floors in the paper.
+- `lower` is 0 when the second decoder is not clearly better, `None` when the audited decoder never failed or no second decoder was given. To learn how much the second one can improve, swap the two.
+- `upper` and `lower` are two separate one-sided limits. For a joint statement at 95%, run with `confidence=0.975`. Choose the second decoder before looking at the shots.
+- With several workers, each worker builds its own copy of both decoders. With a checkpoint, `second` must be a built-in name. The reported decoder CPU time does not include the second decoder.
+- If the second decoder runs elsewhere, use a [panel](PANELS.md).
+
+The JSON output has `optimal_lower` for every result. With a second decoder it also has `second`, `second_failures`, `corrected`, `new_failures` and `lower`.
 
 ## Failures from your own decoding
 

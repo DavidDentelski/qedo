@@ -79,11 +79,11 @@ class Result:
     nonconverged: int = 0
     exclusive: bool = False
     decoder_args: dict | None = None
-    # Set when a second decoder is scored on a panel built with a reference decoder.
-    reference: str | None = None
-    reference_failures: int | None = None
-    corrected: int | None = None
-    new_failures: int | None = None
+    # A second decoder on the same shots: this decoder's failures that the second one
+    # gets right, and the shots where only the second one fails.
+    second: str | None = None
+    corrected: int = 0
+    new_failures: int = 0
 
     @property
     def unmarked(self):
@@ -107,12 +107,18 @@ class Result:
         return lower_bound(self.shots, self.marked, self.confidence)
 
     @property
-    def reference_floor(self):
-        """Lower limit on how much the panel's reference decoder can improve."""
-        if self.reference is None:
+    def second_failures(self):
+        if self.second is None:
+            return None
+        return self.failures - self.corrected + self.new_failures
+
+    @property
+    def lower(self):
+        """Lower limit on this decoder's relative LER reduction, from the second decoder."""
+        if self.second is None:
             return None
         return improvement_floor(
-            self.reference_failures, self.corrected, self.new_failures, self.confidence
+            self.failures, self.corrected, self.new_failures, self.confidence
         )
 
     @property
@@ -125,11 +131,11 @@ class Result:
         d = asdict(self)
         if d["decoder_args"] is None:
             del d["decoder_args"]  # absent for preset and custom decoders, as before
-        if self.reference is None:
-            for key in ("reference", "reference_failures", "corrected", "new_failures"):
+        if self.second is None:
+            for key in ("second", "corrected", "new_failures"):
                 del d[key]
         else:
-            d["reference_floor"] = self.reference_floor
+            d.update(second_failures=self.second_failures, lower=self.lower)
         return dict(
             d,
             unmarked=self.unmarked,
@@ -168,29 +174,37 @@ class Result:
                 lines.append(
                     f"Bound below the {self.threshold:.3%} relative reduction threshold."
                 )
-            else:
+            elif not self.lower:
                 lines.append(
                     f"Unresolved at {self.threshold:.3%}. The bound does not establish an achievable gain."
                 )
         else:
             lines.append("No failures observed. Relative improvement is unresolved.")
+        if self.second is not None:
+            lines.append(
+                f"Second decoder {self.second} on the same shots   {self.second_failures:,} block failures   {self.corrected:,} corrected   {self.new_failures:,} new"
+            )
+            lines.append(
+                f"Lower bound on relative LER reduction   {self.lower:.5%}   ({self.confidence:.3%} one-sided confidence)"
+                if self.lower
+                else f"{self.second} does not show that {self.decoder} can improve."
+            )
         if self.marked:
             lines.append(
                 f"Lower bound on the best possible LER   {self.optimal_lower:.5%}   (any decoder, {self.confidence:.3%} one-sided confidence)"
-            )
-        if self.reference is not None:
-            lines.append(
-                f"Same shots with {self.reference}   {self.reference_failures:,} failures   {self.corrected:,} corrected   {self.new_failures:,} new"
-            )
-            lines.append(
-                f"Lower bound on possible LER reduction for {self.reference}   {self.reference_floor:.5%}   ({self.confidence:.3%} one-sided confidence)"
-                if self.reference_floor
-                else f"This comparison does not show that {self.reference} can improve."
             )
         lines.append(
             f"CPU   decoder {self.decoder_cpu_s:.4f} s   audit {self.audit_cpu_s:.4f} s   elapsed {self.wall_s:.4f} s"
         )
         return "\n".join(lines)
+
+
+def paired(y, g, other):
+    """Failures of g that the other decoder gets right, and failures of the other alone."""
+    return dict(
+        corrected=int(((g != y) & (other == y)).sum()),
+        new_failures=int(((g == y) & (other != y)).sum()),
+    )
 
 
 def counts(y, g, marks):

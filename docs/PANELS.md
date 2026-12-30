@@ -1,5 +1,13 @@
 # Evaluate a frozen external decoder
 
+**You probably do not need this page.** If you can run the decoder yourself, use `qa.audit(circuit, decoder, shots=...)`, and add `second=` to compare two decoders. Panels are for scoring a decoder that someone else runs, without showing them the answers.
+
+| Step | What it does |
+|---|---|
+| `build` | The same as `audit`, but also saves the shots in a folder, the panel |
+| `predict` | Runs a decoder on the saved detector rows. It never sees the true answers |
+| `evaluate` | Compares the predictions with the true answers and audits them |
+
 A benchmark has a fixed circuit, shot count, reference decoder, sampling policy and audit configuration. Use a private POSIX location such as your WSL home folder. The example assumes a fresh directory. An optional private seed can be supplied for reproducibility.
 
 ## Evaluator
@@ -38,7 +46,7 @@ The default intersection score counts reference marks only on shots where both d
 
 For public GF, add `--convergence flags.npy` to `predict` to save one boolean per shot. In Python, `qa.predict("public", "gf", details=True)` returns frames, convergence flags and decoder CPU seconds. Version 2 panels store the donor flags privately.
 
-Both scores also compare the two decoders on the same shots. The output gives a lower bound on how much the first decoder, the one given to `build`, can improve (`reference_floor` in Python and JSON). Together with the first decoder's own upper bound this brackets its possible improvement. See [the API](API.md#lower-bounds).
+Both scores also compare the external decoder with the one given to `build`, on the same shots. If that one fails less often, `lower` says how much the external decoder can improve at least. See [the API](API.md#lower-bounds).
 
 The complete score uses the original random number, samples and audit rule. It reuses stored decisions when the predicted frame agrees and directly recomputes every candidate failure with a different prediction. In a multi-bit model a change in the wrong frame can change the accounting. Neither method chooses the better mark per shot. The two scores have separate nominal coverage. Preselect a method or account for multiple comparisons before making a joint claim.
 

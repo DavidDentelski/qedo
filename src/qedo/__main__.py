@@ -103,6 +103,11 @@ def parser():
         q.add_argument("--batch-size", type=int, default=1024)
         if name == "run":
             q.add_argument(
+                "--second",
+                choices=DECODERS,
+                help="Second decoder on the same shots, for a lower bound on the possible reduction",
+            )
+            q.add_argument(
                 "--checkpoint", type=Path, help="Private directory for resumable counts"
             )
         else:

@@ -40,6 +40,44 @@ In our test run, 174 of 10,000 shots failed. The audit marked all 174, giving a 
 
 ## Audit your decoder
 
+Everything goes through one call, `qa.audit`. It samples the shots, runs the decoder and audits its failures. There are three questions you can ask:
+
+```python
+import qedo as qa
+
+# 1. How much can my decoder improve, at most?
+r = qa.audit("memory.stim", "bposd", shots=100_000, seed=17)
+print(r.upper)
+
+# 2. And at least? Add a second decoder. It runs on the same shots.
+r = qa.audit("memory.stim", "bposd", second="gfr", shots=100_000, seed=17)
+print(r.lower, r.upper)
+
+# 3. Which logical error rate can no decoder beat? Leave the decoder out.
+r = qa.audit("memory.stim", shots=100_000, seed=17)
+print(r.optimal_lower)
+```
+
+The same from the command line:
+
+```bash
+qedo run memory.stim --decoder bposd --shots 100000 --seed 17
+qedo run memory.stim --decoder bposd --second gfr --shots 100000 --seed 17
+qedo run memory.stim --shots 100000 --seed 17
+```
+
+| Result | Meaning |
+|---|---|
+| `r.upper` | No decoder can reduce your decoder's LER by more than this fraction |
+| `r.lower` | A better decoder can reduce it by at least this fraction, because the second decoder already does. It is 0 if the second decoder is not clearly better |
+| `r.optimal_lower` | No decoder can reach an LER below this on your circuit. Every audit reports it |
+
+Each is its own one-sided 95% bound. `print(r.summary())` shows them all. See [the API](docs/API.md#lower-bounds) for details.
+
+### Your own decoder
+
+Both `decoder` and `second` can be a [built-in name](#built-in-decoders) or your own function:
+
 ```python
 import numpy as np
 import qedo as qa
@@ -59,30 +97,9 @@ Your function receives a binary matrix with one detector row per shot. Return an
 | Run unmodified Guided Frontier | [GF-default and GF-all](examples/public_gf.py) |
 | Connect a Python decoder | [Callback example](examples/custom_decoder.py) |
 | Decode outside QEDO and give only the failures | [Failures example](examples/offline_decoder.py) and [format](docs/API.md#failures-from-your-own-decoding) |
-| Compare decoders on the same trials | [Reusable panel example](examples/reusable_panel.py) |
+| Save trials and reuse them for several decoders | [Reusable panel example](examples/reusable_panel.py) |
 | Give an external decoder only public inputs | [Separate prediction and scoring](docs/PANELS.md) |
 | Check the reported bounds from counts | [Reproduce the tables and figures](results/README.md) |
-
-### A floor for every decoder, and a second decoder
-
-Leave the decoder out to get a lower bound on the best logical error rate **any** decoder can reach on your circuit. QEDO then runs Guided Frontier inside:
-
-```python
-result = qa.audit("memory.stim", shots=100_000, seed=17)
-print(result.optimal_lower)      # one-sided 95% lower bound on the best possible LER
-```
-
-Every audit reports this bound, whichever decoder you give. To see how much your decoder can improve **at least**, compare it with a second decoder on the same shots:
-
-```python
-first = qa.build("memory.stim", "panel", decoder=my_decoder, decoder_id="mine-v1",
-                 shots=100_000, seed=17)
-frames = qa.predict("panel/public", "gfr")
-second = qa.evaluate("panel", frames, complete=True)
-print(second.reference_floor, first.upper)   # your decoder can improve by at least, at most
-```
-
-Each number is its own one-sided 95% bound. See [the API](docs/API.md#lower-bounds).
 
 ### Built-in decoders
 
