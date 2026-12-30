@@ -1,6 +1,6 @@
 # Installation
 
-Use Linux x86-64 or Ubuntu on WSL2. All installations require Python 3.12 with venv and a CPU with SSE4.2 and POPCNT. The prebuilt kit targets glibc 2.38 or later and a compatible C++ runtime. On Windows, open an Ubuntu terminal and use the native Linux filesystem for private records.
+Use Linux x86-64 or Ubuntu on WSL2. Both installers require Python 3.12 with venv and a CPU with SSE4.2 and POPCNT. The prebuilt kit targets glibc 2.38 or later and a compatible C++ runtime. On Windows, open an Ubuntu terminal and use the native Linux filesystem for private records.
 
 ## Which name should I use?
 
@@ -12,22 +12,6 @@ QEDO was called QEC Audit until version 0.4.0b1. The installer below sets up bot
 | Terminal command | `qedo` | `qedo demo` |
 | Installed Python distribution | `qedo` | `python -m pip show qedo` |
 | Python import | `qedo` | `import qedo as qa` |
-
-## From PyPI
-
-```bash
-python3.12 -m venv qedo-env
-source qedo-env/bin/activate
-pip install qedo
-```
-
-This needs no compiler. It audits your own decoder and the built-in `gfr`. Add `cm`, `bposd`, `relay-bp` and `tesseract` with `pip install "qedo[decoders]"`, or one at a time as `qedo[matching]`, `qedo[bposd]`, `qedo[relay]` and `qedo[tesseract]`.
-
-Guided Frontier is not on PyPI. The decoders `gf` (the default) and `gf256`, `qedo demo` and `qedo self-test` need its pinned release, which pip builds from source with Git and a C++17 compiler:
-
-```bash
-pip install "guided-frontier @ git+https://gitlab.inria.fr/leverrie/guided-frontier.git@d4d8247950ac851d0dce6bf5e6fb6a2a89948f81"
-```
 
 ## From a checkout
 

@@ -29,6 +29,7 @@ classifiers = [
 ]
 
 [project.urls]
+Paper = "https://arxiv.org/abs/2612.45429"
 Repository = "https://github.com/DavidDentelski/qedo"
 Documentation = "https://github.com/DavidDentelski/qedo/blob/main/docs/QUICKSTART.md"
 Changelog = "https://github.com/DavidDentelski/qedo/blob/main/CHANGELOG.md"

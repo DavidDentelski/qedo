@@ -2,7 +2,9 @@
 
 ## 0.7.1
 
-- QEDO can be installed with `pip install qedo` (Linux x86-64, Python 3.12). Guided Frontier is not on PyPI, so it is no longer a listed dependency: `install.sh` and the offline kit still install the pinned release, and without it the `gf` and `gf256` decoders stop with the command that installs it. The audit and all results are unchanged.
+- Added the paper, [arXiv:2612.45429](https://arxiv.org/abs/2612.45429), to the README and the citation file.
+
+- Prepared the package for PyPI. Guided Frontier is not on PyPI, so it is no longer a listed dependency: `install.sh` and the offline kit still install the pinned release, and without it the `gf` and `gf256` decoders stop with the command that installs it. The audit and all results are unchanged.
 
 - Added the qubit-loss audit of the paper (Table IV) to `paper/`: circuits, counts and scripts. The QEDO package did not change. See [paper/README.md](paper/README.md#qubit-loss).
 

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Please cite QEDO, its version and the decoder implementations you use."
+message: "Please cite the QEDO paper, the version you used and the decoder implementations."
 title: "QEDO: Quantum Error-correction Decoder Optimality"
 repository-code: "https://github.com/DavidDentelski/qedo"
 type: software
@@ -15,6 +15,16 @@ keywords:
   - quantum error correction
   - logical error rate
   - statistical inference
+preferred-citation:
+  type: article
+  title: "QEDO: software for certified audits of decoder optimality"
+  authors:
+    - given-names: "David"
+      family-names: "Dentelski"
+      orcid: "https://orcid.org/0000-0003-1845-4783"
+  year: 2026
+  doi: "10.48550/arXiv.2612.45429"
+  url: "https://arxiv.org/abs/2612.45429"
 references:
   - type: article
     title: "Guided Frontier: Using BP to Guide Dynamic-Programming Decoding of Quantum LDPC Codes"

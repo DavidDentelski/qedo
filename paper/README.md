@@ -1,6 +1,6 @@
 # Paper data
 
-Data, circuits and scripts behind every figure and table of the paper "QEDO: software for certified audits of decoder optimality". The results were produced with QEDO 0.5.0b1 (git tag `v0.5.0b1`), the qubit-loss audit with QEDO 0.7.0.
+Data, circuits and scripts behind every figure and table of the paper "QEDO: software for certified audits of decoder optimality" ([arXiv:2612.45429](https://arxiv.org/abs/2612.45429)). The results were produced with QEDO 0.5.0b1 (git tag `v0.5.0b1`), the qubit-loss audit with QEDO 0.7.0.
 
 ## Contents
 

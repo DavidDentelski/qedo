@@ -12,20 +12,9 @@ A 5% bound is **relative**. If your decoder fails on 1% of trials, a 5% relative
 
 **Research beta 0.7.1** · Python 3.12 · Linux x86-64 and WSL2 · [AGPL-3.0-only](LICENSE)
 
-[Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Paper data](paper/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
+[Paper](https://arxiv.org/abs/2612.45429) · [Getting started](docs/QUICKSTART.md) · [Benchmark results](results/README.md) · [Paper data](paper/README.md) · [Python API](docs/API.md) · [Glossary](docs/GLOSSARY.md) · [How the audit works](docs/PROOF.md)
 
 ## Getting started
-
-On Linux x86-64 or WSL2, in a Python 3.12 virtual environment:
-
-```bash
-pip install qedo
-qedo run memory.stim --decoder gfr --shots 10000 --seed 17
-```
-
-Here `memory.stim` is your own noisy Stim circuit. This is enough to audit your own decoder or `gfr`. The [other built-in decoders](docs/API.md#built-in-decoders) are extras, for example `pip install "qedo[bposd]"`. Guided Frontier is not on PyPI, so `gf`, `gf256`, `qedo demo` and `qedo self-test` need the installer below or one [extra command](docs/INSTALL.md#from-pypi).
-
-### Install from source
 
 Use Linux x86-64 or Ubuntu on WSL2 with Python 3.12, venv, Python development headers, Git and a C++17 compiler. The CPU needs SSE4.2 and POPCNT. See the [Ubuntu setup instructions](docs/INSTALL.md) for prerequisites.
 
@@ -164,7 +153,7 @@ The [29-setting reanalysis](results/README.md) covers 6,438,000 archived draws. 
 
 **David Dentelski** · [ORCID 0000-0003-1845-4783](https://orcid.org/0000-0003-1845-4783) · [Daviddentelski@gmail.com](mailto:Daviddentelski@gmail.com)
 
-Please cite [QEDO](CITATION.cff) and the decoders you use. Anthony Leverrier (Inria, COSMIQ) developed Guided Frontier ([Leverrier 2026](https://arxiv.org/abs/2612.15295)), which builds on the Frontier decoder ([Leverrier and Urbanke 2026](https://arxiv.org/abs/2606.20513)). QEDO uses it in two ways: unmodified, as the GF-default and GF-all decoders, and adapted, as the audit's search for competing fault explanations. The audit relies on a property of Guided Frontier: retained fault patterns keep their exact probabilities, so their sums are lower bounds on the true class probabilities. If you use the audit, please also cite the Guided Frontier paper. [NOTICE](NOTICE) describes the adaptations to the audit evaluator and lists upstream credits. The [proof](docs/PROOF.md#credits-and-precedents) lists precedents for the bound itself.
+Please cite the QEDO paper ([Dentelski 2026](https://arxiv.org/abs/2612.45429), [citation file](CITATION.cff)) and the decoders you use. Anthony Leverrier (Inria, COSMIQ) developed Guided Frontier ([Leverrier 2026](https://arxiv.org/abs/2612.15295)), which builds on the Frontier decoder ([Leverrier and Urbanke 2026](https://arxiv.org/abs/2606.20513)). QEDO uses it in two ways: unmodified, as the GF-default and GF-all decoders, and adapted, as the audit's search for competing fault explanations. The audit relies on a property of Guided Frontier: retained fault patterns keep their exact probabilities, so their sums are lower bounds on the true class probabilities. If you use the audit, please also cite the Guided Frontier paper. [NOTICE](NOTICE) describes the adaptations to the audit evaluator and lists upstream credits. The [proof](docs/PROOF.md#credits-and-precedents) lists precedents for the bound itself.
 
 The four [BB72 circuits](third_party/qarena/README.md) are adapted from QArena and retain their [Apache 2.0 license](third_party/qarena/LICENSE). QEDO generated the reported trials independently.
 
